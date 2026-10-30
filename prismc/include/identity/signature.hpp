@@ -16,8 +16,6 @@
 
 #pragma once
 
-#include <global.hpp>
-
 #include <bitset>
 #include <optional>
 

@@ -66,7 +66,7 @@ namespace prism {
 		const auto end = std::chrono::high_resolution_clock::now();
 		const std::chrono::duration<double, std::milli> total_duration = end - start;
 
-		std::cout << "\n-------------------------------------------\n";
+		std::cout << "\n-------------------------------\n";
 		std::cout << "Compilation time: " << total_duration.count() << " ms\n\n";
 
 		file_paths.front().replace_extension(".exe");

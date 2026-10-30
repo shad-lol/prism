@@ -24,6 +24,7 @@
 #include <string>
 #include <string_view>
 #include <variant>
+#include <expected>
 
 namespace prismc {
 
@@ -77,6 +78,7 @@ namespace prismc {
 		SourceLocation location;
 
 		[[nodiscard]] bool is(TokenType type) const;
+		[[nodiscard]] bool is_not(TokenType type) const;
 		[[nodiscard]] bool is_one_of(std::initializer_list<TokenType> types) const;
 
 		[[nodiscard]] std::expected<std::string, uint16_t> as_string() const;

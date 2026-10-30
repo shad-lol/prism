@@ -13,21 +13,36 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 
-cmake_minimum_required(VERSION 3.20...3.30)
-project("prism" LANGUAGES C CXX)
+cmake_minimum_required(VERSION 3.5.0...4.3.1)
+
+project("prism" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_compile_definitions(NOMINMAX)
+set(CMAKE_COMPILE_WARNING_AS_ERROR ON)
 
-if(MSVC AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-    add_compile_definitions(
-        $<$<CONFIG:Debug>:_ITERATOR_DEBUG_LEVEL=0>
-        $<$<CONFIG:Debug>:_HAS_ITERATOR_DEBUGGING=0>
-    )
-endif()
+add_compile_options(
+    -Wall -Wextra
+    -Wno-c++20-extensions
+    -Wno-pre-c++20-compat-pedantic
+    -Wno-c++98-compat
+    -Wno-c++98-compat-pedantic
+    -Wno-padded
+    -Wno-newline-eof
+    -Wno-shadow
+    -Wno-switch-default
+    -Wno-switch-enum
+)
+
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
+
+add_compile_definitions(
+    NOMINMAX
+    _ITERATOR_DEBUG_LEVEL=0
+    _HAS_ITERATOR_DEBUGGING=0
+)
 
 find_package(LLVM REQUIRED CONFIG)
 list(APPEND CMAKE_MODULE_PATH "${LLVM_CMAKE_DIR}")
@@ -37,8 +52,8 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/dist/prism/bin")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/dist/prism/lib")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/dist/prism/lib")
 
-add_subdirectory("prismc")
-add_subdirectory("prism")
+add_subdirectory(prismc)
+add_subdirectory(prism)
 
 enable_testing()
-add_subdirectory("prismc/tests")
+add_subdirectory(prismc/tests)

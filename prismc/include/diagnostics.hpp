@@ -1,19 +1,23 @@
 #pragma once
 
+#include <charconv>
+#include <format>
+#include <iostream>
+#include <print>
 #include <string>
 #include <string_view>
 #include <unordered_map>
-#include <format>
-#include <print>
-#include <iostream>
-#include <charconv>
+#include <array>
+#include <algorithm>
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
-#include <windows.h>
+#include <Windows.h>
 #endif
 
-struct default_handler { void operator()(uint16_t error_code) const { std::exit(error_code); } };
+struct default_handler {
+    [[noreturn]] void operator()(uint16_t error_code) const { std::exit(error_code); }
+};
 
 template <typename T>
 concept Error = requires {
@@ -22,93 +26,90 @@ concept Error = requires {
 } && std::same_as<typename T::error_type, uint16_t>;
 
 template <typename F = default_handler>
-requires std::invocable<F, uint16_t>
+    requires std::invocable<F, uint16_t>
 inline void verify(uint16_t err, F&& handler = F{}) {
-    if (err != 0)
+    if (err != 0) {
         std::forward<F>(handler)(err);
+    }
 }
 
 template <Error E, typename F = default_handler>
-requires std::invocable<F, uint16_t>
+    requires std::invocable<F, uint16_t>
 inline void verify(const E& err, F&& handler = F{}) {
-    if (!err)
+    if (!err) {
         std::forward<F>(handler)(err.error());
+    }
 }
 
 class Diagnostics {
-
 public:
-    bool silent = false;
+    bool silent = false; // NOLINT
 
     Diagnostics() {
-        registry[0xF001] = "[100, 181, 246][Diagnostics][/] Unknown code: [100, 181, 246]0x${code}[/].";
-        registry[0xF002] = "[100, 181, 246][Diagnostics][/] Format error for code [100, 181, 246]0x${code}[/]: Wrong argument count.";
-        registry[0xA003] = "[100, 181, 246][Diagnostics][/] Code [100, 181, 246]0x${code}[/] is already registered.";
+        registry[unknown_code] = "[100, 181, 246][Diagnostics][/] Unknown code: [100, 181, 246]0x${code}[/].";
+        registry[wrong_arguement_count] = "[100, 181, 246][Diagnostics][/] Format error for code [100, 181, 246]0x${code}[/]: Wrong argument count.";
+        registry[alreagy_registered] = "[100, 181, 246][Diagnostics][/] Code [100, 181, 246]0x${code}[/] is already registered.";
 
-        #ifdef _WIN32
-            HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
-            HANDLE hErr = GetStdHandle(STD_ERROR_HANDLE);
-            DWORD dwMode = 0;
+#ifdef _WIN32
+        HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+        HANDLE hErr = GetStdHandle(STD_ERROR_HANDLE);
+        DWORD dwMode = 0;
 
-            if (hOut != INVALID_HANDLE_VALUE && GetConsoleMode(hOut, &dwMode)) {
-                SetConsoleMode(hOut, dwMode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
-            }
-            if (hErr != INVALID_HANDLE_VALUE && GetConsoleMode(hErr, &dwMode)) {
-                SetConsoleMode(hErr, dwMode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
-            }
-        #endif
+        if (hOut != INVALID_HANDLE_VALUE && GetConsoleMode(hOut, &dwMode) != FALSE) {
+            SetConsoleMode(hOut, dwMode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+        }
+        if (hErr != INVALID_HANDLE_VALUE && GetConsoleMode(hErr, &dwMode) != FALSE) {
+            SetConsoleMode(hErr, dwMode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+        }
+#endif
     }
 
-    void register_code(uint32_t hex_code, std::string_view text_template) {
+    void register_code(uint16_t hex_code, std::string_view text_template) {
         if (registry.contains(hex_code)) {
-            char buffer[9];
-            auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer), hex_code, 16);
+            std::array<char, 9> buffer{};
 
-            for (char* p = buffer; p < ptr; ++p) {
-                if (*p >= 'a' && *p <= 'f') {
-                    *p -= 32;
-                }
-            }
+            auto [ptr, ec] = std::to_chars(buffer.data(), std::next(buffer.data(), buffer.size()), hex_code, 16);
 
-            log(0xA003, std::string_view(buffer, ptr - buffer));
+            std::transform(buffer.data(), ptr, buffer.data(), [](char chr) -> char {
+                return (chr >= 'a' && chr <= 'f') ? static_cast<char>(chr - 32) : chr;
+            });
+
+            (void)log(alreagy_registered, std::string_view(buffer.data(), ptr));
         }
 
         registry[hex_code] = std::string(text_template);
     }
 
-    template<typename... Args>
-    uint16_t log(uint16_t hex_code, Args&&... args) const {
-        auto it = registry.find(hex_code);
+    template <typename... Args>
+    [[nodiscard]] uint16_t log(uint16_t hex_code, Args&&... args) const {
+        auto msg = registry.find(hex_code);
 
-        if (it == registry.end()) {
-            char buffer[9];
-            auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer), hex_code, 16);
+        if (msg == registry.end()) {
+            std::array<char, 9> buffer{};
 
-            for (char* p = buffer; p < ptr; ++p) {
-                if (*p >= 'a' && *p <= 'f') {
-                    *p -= 32;
-                }
-            }
+            auto [ptr, ec] = std::to_chars(buffer.data(), std::next(buffer.data(), buffer.size()), hex_code, 16);
 
-            return log(0xF001, std::string_view(buffer, ptr - buffer));
+            std::transform(buffer.data(), ptr, buffer.data(), [](char chr) -> char {
+                return (chr >= 'a' && chr <= 'f') ? static_cast<char>(chr - 32) : chr;
+            });
+
+            return log(unknown_code, std::string_view(buffer.data(), ptr));
         }
 
-        std::string text = replace_variables(it->second);
+        std::string text = replace_variables(msg->second);
         std::string message;
         try {
             message = std::vformat(text, std::make_format_args(args...));
-        }
-        catch (...) {
-            char buffer[9];
-            auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer), hex_code, 16);
+        } catch (...) {
+            std::array<char, 9> buffer{};
 
-            for (char* p = buffer; p < ptr; ++p) {
-                if (*p >= 'a' && *p <= 'f') {
-                    *p -= 32;
-                }
-            }
+            auto [ptr, ec] = std::to_chars(buffer.data(), std::next(buffer.data(), buffer.size()), hex_code, 16);
 
-            return log(0xF002, std::string_view(buffer, ptr - buffer));
+            std::transform(buffer.data(), ptr, buffer.data(), [](char chr) -> char {
+                return (chr >= 'a' && chr <= 'f') ? static_cast<char>(chr - 32) : chr;
+            });
+
+            return log(wrong_arguement_count, std::string_view(buffer.data(), ptr));
         }
 
         message = parse_colors(message) + "\033[0m";
@@ -133,7 +134,11 @@ public:
     }
 
 private:
-    std::unordered_map<uint32_t, std::string> registry;
+    static constexpr uint16_t unknown_code = 0xF001;
+    static constexpr uint16_t wrong_arguement_count = 0xF002;
+    static constexpr uint16_t alreagy_registered = 0xA003;
+
+    std::unordered_map<uint16_t, std::string> registry;
 
     static std::string replace_variables(std::string text) {
         size_t pos = 0;
@@ -141,8 +146,8 @@ private:
             if (size_t end = text.find('}', pos); end != std::string::npos) {
                 text.replace(pos, end - pos + 1, "{}");
                 pos += 2;
-            }
-            else break;
+            } else
+                break;
         }
         return text;
     }
@@ -168,15 +173,19 @@ private:
                     size_t sub_idx = 0;
 
                     auto read_num = [&](size_t& idx) -> int {
-                        while (idx < inside.size() && inside[idx] == ' ') idx++;
-                        int val = 0; bool has_digits = false;
+                        while (idx < inside.size() && inside[idx] == ' ')
+                            idx++;
+                        int val = 0;
+                        bool has_digits = false;
                         while (idx < inside.size() && inside[idx] >= '0' && inside[idx] <= '9') {
                             val = val * 10 + (inside[idx] - '0');
-                            idx++; has_digits = true;
+                            idx++;
+                            has_digits = true;
                         }
-                        while (idx < inside.size() && inside[idx] == ' ') idx++;
+                        while (idx < inside.size() && inside[idx] == ' ')
+                            idx++;
                         return has_digits ? val : -1;
-                        };
+                    };
 
                     r = read_num(sub_idx);
                     bool ok1 = (sub_idx < inside.size() && inside[sub_idx++] == ',');
@@ -197,31 +206,57 @@ private:
         return result;
     }
 
-    static std::string generate_prefix(uint8_t severity, uint32_t code) {
+    static std::string generate_prefix(uint8_t severity, uint16_t hex_code) {
         std::string_view name;
         std::string_view color;
 
+        // NOLINTBEGIN
         switch (severity) {
-            case 0x0: name = "success";      color = "[34, 206, 91]";   break;
-            case 0x1: name = "text";         color = "[240, 240, 240]"; break;
-            case 0x9: name = "info";         color = "[0, 190, 255]";   break;
-            case 0xA: name = "warning";      color = "[249, 107, 6]";   break;
-            case 0xE: name = "error";        color = "[238, 43, 43]";   break;
-            case 0xC: name = "syntax error"; color = "[233, 63, 37]";   break;
-            case 0xF: name = "fatal error";  color = "[189, 15, 15]";   break;
-            default:  name = "unknown";      color = "[128, 128, 128]"; break;
+        case 0x0:
+            name = "success";
+            color = "[34, 206, 91]";
+            break;
+        case 0x1:
+            name = "text";
+            color = "[240, 240, 240]";
+            break;
+        case 0x9:
+            name = "info";
+            color = "[0, 190, 255]";
+            break;
+        case 0xA:
+            name = "warning";
+            color = "[249, 107, 6]";
+            break;
+        case 0xE:
+            name = "error";
+            color = "[238, 43, 43]";
+            break;
+        case 0xC:
+            name = "syntax error";
+            color = "[233, 63, 37]";
+            break;
+        case 0xF:
+            name = "fatal error";
+            color = "[189, 15, 15]";
+            break;
+        default:
+            name = "unknown";
+            color = "[128, 128, 128]";
+            break;
         }
+        // NOLINTEND
 
-        char buffer[9];
-        auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer), code, 16);
+        std::array<char, 9> buffer{};
+        auto [ptr, ec] = std::to_chars(buffer.data(), std::next(buffer.data(), buffer.size()), hex_code, 16);
 
-        for (char* p = buffer; p < ptr; ++p) {
-            if (*p >= 'a' && *p <= 'f') {
-                *p -= 32;
-            }
-        }
+        std::transform(buffer.data(), ptr, buffer.data(), [](char chr) -> char {
+            return (chr >= 'a' && chr <= 'f') ? static_cast<char>(chr - 32) : chr;
+        });
 
-        std::string prefix = std::format("{}{}[/]([100, 181, 246]0x{:0>4}[/]): ", color, name, std::string_view(buffer, ptr - buffer));
+        std::string_view hex = std::string_view(buffer.data(), ptr);
+
+        std::string prefix = std::format("{}{}[/]([100, 181, 246]0x{:0>4}[/]): ", color, name, hex);
 
         return parse_colors(prefix);
     }

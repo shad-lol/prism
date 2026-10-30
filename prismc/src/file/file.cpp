@@ -22,18 +22,43 @@ namespace prismc {
 
 	uint16_t File::load(const std::filesystem::path& path) {
 		this->path = path;
-		std::ifstream file;
-		file.open(path);
 
+		std::error_code ec;
+		auto status = std::filesystem::status(path, ec);
+
+		if (ec) {
+            if (ec == std::make_error_code(std::errc::no_such_file_or_directory)) {
+                return diag.log(err::FatalFileNotFound, path.string());
+            }
+
+            if (ec == std::make_error_code(std::errc::permission_denied)) {
+                return diag.log(err::ErrAccessDenied, path.string());
+			}
+
+			return diag.log(err::ErrOsStatusFailed, path.string());
+		}
+
+		if (!std::filesystem::exists(status)) {
+			return diag.log(err::FatalFileNotFound, path.string());
+		}
+
+		if (std::filesystem::is_directory(status)) {
+			return diag.log(err::ErrPathIsDirectory, path.string());
+		}
+
+		std::ifstream file(path, std::ios::in | std::ios::binary);
 		if (!file.is_open()) {
-			if (errno == ENOENT) return diag.log(err::FatalFileNotFound, path.string());
-			else if (errno == EACCES) return diag.log(err::ErrAccessDenied, path.string());
-			else return diag.log(err::ErrUnknownFileError, path.string());
+			return diag.log(err::ErrFileLockedOrUnavailable, path.string());
 		}
 
 		std::ostringstream buffer;
 		buffer << file.rdbuf();
-		code = buffer.str();
+
+		if (file.bad()) {
+			return diag.log(err::ErrStreamReadFailure, path.string());
+		}
+
+		this->code = buffer.str();
 
 		return err::Success;
 	}

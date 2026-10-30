@@ -17,7 +17,7 @@
 #include <compiler/compiler.hpp>
 
 #ifdef _WIN32
-#include <windows.h>
+#include <Windows.h>
 #endif
 
 int main() {

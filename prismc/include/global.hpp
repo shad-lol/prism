@@ -48,7 +48,11 @@ namespace prismc {
 
             FatalFileNotFound = 0xF101,
             ErrAccessDenied = 0xE102,
-            ErrUnknownFileError = 0xE103,
+            ErrOsStatusFailed = 0xE103,
+            ErrPathIsDirectory = 0xE104,
+            ErrFileLockedOrUnavailable = 0xE105,
+            ErrStreamReadFailure = 0xE106,
+            ErrUnknownFileError = 0xE107,
 
             SyntaxUnclosedComment = 0xC201,
             SyntaxUnclosedStringLiteral = 0xC202,
@@ -75,12 +79,12 @@ namespace prismc {
             ErrObjectParsingFailed = 0xE505,
             ErrOutputFileError = 0xE506,
 
-            ErrLinkError = 0xE601,
+            ErrLinkError = 0xE601
 
         };
     }
 
-    extern PRISMC_API Diagnostics diag;
+    [[clang::no_destroy]] extern PRISMC_API Diagnostics diag;
 
     inline int register_codes() {
 
@@ -93,6 +97,10 @@ namespace prismc {
 
         diag.register_code(err::FatalFileNotFound, "failed to find file: [230, 192, 123]${filepath}[/].");
         diag.register_code(err::ErrAccessDenied, "access denied for file: [230, 192, 123]${filepath}[/].");
+        diag.register_code(err::ErrOsStatusFailed, "os status failed for file: [230, 192, 123]${filepath}[/].");
+        diag.register_code(err::ErrPathIsDirectory, "path: [230, 192, 123]${filepath}[/] is a directory.");
+        diag.register_code(err::ErrFileLockedOrUnavailable, "file: [230, 192, 123]${filepath}[/] is locked or unavailable.");
+        diag.register_code(err::ErrStreamReadFailure, "stream read failure for file: [230, 192, 123]${filepath}[/].");
         diag.register_code(err::ErrUnknownFileError, "could not open file [230, 192, 123]${filepath}[/] due to an unknown error.");
 
         diag.register_code(err::SyntaxUnclosedComment, "${location}: unclosed comment.");
@@ -126,4 +134,4 @@ namespace prismc {
 
     }
 
-};
+}

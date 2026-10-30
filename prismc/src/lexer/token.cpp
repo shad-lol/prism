@@ -64,43 +64,32 @@ namespace prismc {
 	}
 
 	bool Token::is(TokenType type) const {
-		if (this->type == type) return true;
-		return false;
+        return this->type == type;
+	}
+
+	bool Token::is_not(TokenType type) const {
+        return this->type != type;
 	}
 
 	bool Token::is_one_of(std::initializer_list<TokenType> types) const {
 		for (auto type : types) {
-			if (this->type == type) return true;
+            if (this->type == type) {
+                return true;
+            }
 		}
 		return false;
 	}
 
-	std::expected<std::string, uint16_t> Token::as_string() const {
-		File file;
-		uint16_t res = file.load(*location.path);
-		if (res != err::Success) return std::unexpected(res);
-
-		std::string code = file.code;
-		std::string_view lexeme(code.data() + location.pos, length);
-
-		if (type == TokenType::NewLine)
-			lexeme = "⏎";
-
-		return  std::format("{}: {} '{}'",
-				location.as_string(),
-				prismc::as_string(type),
-				lexeme);
-	}
-
 	std::string Token::as_string(std::string_view code) const {
-		std::string_view lexeme(code.data() + location.pos, length);
+        std::string_view lexeme = std::string_view(code).substr(location.pos, length);
 
 		if (type == TokenType::NewLine) {
 			#ifdef _WIN32
-				if (GetConsoleOutputCP() == 65001)
+				if (GetConsoleOutputCP() == 65001) {
 					lexeme = "⏎";
-
-				else lexeme = "\\n";
+				} else {
+                    lexeme = "\\n";
+                }
 			#else
 				lexemme = "⏎";
 			#endif
@@ -112,17 +101,8 @@ namespace prismc {
 				lexeme);
 	}
 
-	std::expected<std::string, uint16_t> Token::lexeme() const {
-		File file;
-		uint16_t res = file.load(*location.path);
-		if (res != err::Success) return std::unexpected(res);
-		std::string code = file.code;
-
-		return std::string(code.data() + location.pos, length);
-	}
-
 	std::string Token::lexeme(std::string_view code) const {
-		return std::string(code.data() + location.pos, length);
+        return std::string(code).substr(location.pos, length);
 	}
 
 }

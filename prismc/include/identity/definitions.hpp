@@ -16,31 +16,31 @@
 
 #pragma once
 
-#include "signature.hpp"
 #include "body.hpp"
+#include "signature.hpp"
 
 namespace prismc {
 
-	struct Func {
-		Signature signature;
-		Body body;
-	};
+struct Func {
+    Signature signature;
+    Body body;
+};
 
-	enum Publicity : uint8_t {
-		Private = 0,
-		Public = 1
-	};
+enum Publicity : uint8_t {
+    Private = 0,
+    Public = 1
+};
 
-	struct Field {
-		Publicity publicity;
-		std::string identifier;
-		uint32_t typeID;
-	};
+struct Field {
+    Publicity publicity;
+    std::string identifier;
+    uint32_t typeID;
+};
 
-	struct Struct {
-		std::string identifier;
-		std::vector<Field> layout;
-		std::vector<Func> methods;
-	};
+struct Struct {
+    std::string identifier;
+    std::vector<Field> layout;
+    std::vector<Func> methods;
+};
 
-}
+} // namespace prismc

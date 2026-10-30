@@ -30,7 +30,7 @@ namespace prismc {
 
 		SourceLocation() = default;
 
-		SourceLocation(const std::filesystem::path* path, size_t pos, size_t line, size_t column)
+		SourceLocation(const std::filesystem::path* path, uint32_t pos, uint16_t line, uint16_t column)
 			: path(path), pos(pos), line(line), column(column) {}
 
 		std::string as_string() const {

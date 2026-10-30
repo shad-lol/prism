@@ -23,7 +23,7 @@
 int init1 = prismc::register_codes();
 int init2 = prismc::diag.silent = true;
 
-class FileTest : public ::testing::Test {
+class File_test : public ::testing::Test {
 protected:
     std::filesystem::path temp_dir;
     std::filesystem::path valid_file_path;
@@ -48,7 +48,7 @@ protected:
     }
 };
 
-TEST_F(FileTest, LoadSuccess) {
+TEST_F(File_test, LoadSuccess) {
     prismc::File file;
     uint16_t res = file.load(valid_file_path);
 
@@ -57,27 +57,27 @@ TEST_F(FileTest, LoadSuccess) {
     EXPECT_EQ(file.code, sample_content);
 }
 
-TEST_F(FileTest, FileNotFound) {
+TEST_F(File_test, FileNotFound) {
     prismc::File file;
 
     EXPECT_EXIT(
         {
             file.load(missing_file_path);
         },
-        ::testing::ExitedWithCode(0xF101),
+        ::testing::ExitedWithCode(prismc::err::FatalFileNotFound),
 
         ""
     );
 }
 
-TEST_F(FileTest, AccessDenied) {
+TEST_F(File_test, PathIsDirectory) {
     prismc::File file;
     uint16_t res = file.load(temp_dir);
 
-    EXPECT_EQ(res, prismc::err::ErrAccessDenied);
+    EXPECT_EQ(res, prismc::err::ErrPathIsDirectory);
 }
 
-TEST_F(FileTest, EmptyFile) {
+TEST_F(File_test, EmptyFile) {
     std::filesystem::path empty_path = temp_dir / "empty.txt";
     std::ofstream out(empty_path);
     out.close();

@@ -20,7 +20,6 @@
 
 #include <filesystem>
 #include <string>
-#include <expected>
 
 namespace prismc {
 

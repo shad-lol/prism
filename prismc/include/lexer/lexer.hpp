@@ -58,7 +58,7 @@ namespace prismc {
 		char next() const;
 		char advance();
 
-		inline static const std::unordered_map<std::string_view, TokenType> keywords = {
+		[[clang::no_destroy]] inline static const std::unordered_map<std::string_view, TokenType> keywords = {
 			{"let", TokenType::KwLet},
 			{"var", TokenType::KwVar},
 			{"func", TokenType::KwFunc},

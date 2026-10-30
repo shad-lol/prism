@@ -20,73 +20,77 @@
 
 namespace prismc {
 
-	struct BinaryOpNode;
-	struct VariableNode;
-	struct CallNode;
+struct BinaryOpNode;
+struct VariableNode;
+struct CallNode;
 
-	struct Expression {
-		std::variant<
-			std::monostate,
+struct Expression {
+    // clang-format off
+    std::variant<
+        std::monostate,
 
-			int8_t, int32_t,
-			int16_t, int64_t,
+        int8_t, int32_t,
+        int16_t, int64_t,
 
-			uint8_t, uint32_t,
-			uint16_t, uint64_t,
+        uint8_t, uint32_t,
+        uint16_t, uint64_t,
 
-			float, double,
+        float, double,
 
-			std::string,
-			bool,
+        std::string,
+        bool,
 
-			std::shared_ptr<BinaryOpNode>,
-			std::shared_ptr<VariableNode>,
-			std::shared_ptr<CallNode>
-		> value;
-	};
+        std::shared_ptr<BinaryOpNode>,
+        std::shared_ptr<VariableNode>,
+        std::shared_ptr<CallNode>
+    > value;
+    // clang-format on
+};
 
-	struct Argument {
-		std::string label;
-		Expression value;
-	};
+struct Argument {
+    std::string label;
+    Expression value;
+};
 
-	struct BinaryOpNode {
-		Expression left;
-		std::string op;
-		Expression right;
-	};
+struct BinaryOpNode {
+    Expression left;
+    std::string op;
+    Expression right;
+};
 
-	struct VariableNode {
-		std::string identifier;
-	};
+struct VariableNode {
+    std::string identifier;
+};
 
-	struct CallNode {
-		std::string callee;
-		std::vector<Argument> arguments;
-	};
+struct CallNode {
+    std::string callee;
+    std::vector<Argument> arguments;
+};
 
-	struct ReturnNode {
-		Expression expression;
-	};
+struct ReturnNode {
+    Expression expression;
+};
 
-	struct VarDeclNode {
-		std::string identifier;
-		Expression initializer;
-		bool is_mutable = false;
-	};
+struct VarDeclNode {
+    std::string identifier;
+    Expression initializer;
+    bool is_mutable = false;
+};
 
-	struct Body;
-	struct Statement {
-		std::variant<
-			std::vector<VarDeclNode>,
-			ReturnNode,
-			CallNode,
-			std::shared_ptr<Body>
-		> statement;
-	};
+struct Body;
+struct Statement {
+    // clang-format off
+    std::variant<
+        std::vector<VarDeclNode>,
+        ReturnNode,
+        CallNode,
+        std::shared_ptr<Body>
+    > statement;
+    // clang-format on
+};
 
-	struct Body {
-		std::vector<Statement> statements;
-	};
+struct Body {
+    std::vector<Statement> statements;
+};
 
-}
+} // namespace prismc

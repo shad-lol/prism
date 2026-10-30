@@ -46,9 +46,11 @@ namespace prismc {
 	}
 
 	uint32_t AST::find(std::string_view type_name) {
-		for (size_t i = 0; i < structs.size(); i++)
-			if (structs[i].identifier == type_name)
-				return i;
+        for (uint32_t i = 0; i < structs.size(); i++) {
+            if (structs[i].identifier == type_name) {
+                return i;
+			}
+        }
 		return UINT32_MAX;
 	}
 

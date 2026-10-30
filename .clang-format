@@ -1,0 +1,16 @@
+Language: Cpp
+BasedOnStyle: LLVM
+
+KeepEmptyLinesAtTheStartOfBlocks: false
+WrapNamespaceBodyWithEmptyLines: Always
+MaxEmptyLinesToKeep: 1
+
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+AccessModifierOffset: -4
+
+DerivePointerAlignment: false
+PointerAlignment: Left
+
+ColumnLimit: 0

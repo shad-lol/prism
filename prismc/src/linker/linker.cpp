@@ -16,16 +16,19 @@
 
 #include <global.hpp>
 
+#include <linker/linker.hpp>
+
 #include <filesystem>
 #include <cstdlib>
 
 namespace prismc {
 
+	// NOLINTNEXTLINE
 	PRISMC_API uint16_t link(std::vector<std::filesystem::path> obj_files, std::filesystem::path output_path) {
 		std::string cmd;
-		cmd.reserve(512 + (obj_files.size() * 64));
+		cmd.reserve(512 + (obj_files.size() * 64)); // NOLINT
 
-		#if defined(_WIN32)
+		#ifdef _WIN32
 			cmd = "lld-link.exe";
 
 			for (auto& obj : obj_files) {
@@ -34,8 +37,9 @@ namespace prismc {
 				cmd += " \"" + obj.string() + "\"";
 			}
 
-			if (output_path.extension() != ".exe")
-				output_path.replace_extension(".exe");
+			if (output_path.extension() != ".exe") {
+                output_path.replace_extension(".exe");
+            }
 
 			cmd += " /OUT:\"" + output_path.string() + "\"";
 
@@ -45,7 +49,7 @@ namespace prismc {
 
 			cmd += " msvcrt.lib kernel32.lib ucrt.lib /subsystem:console /nodefaultlib:libcmt.lib /nodefaultlib:libcmtd.lib /nodefaultlib:libucrt.lib";
 
-		#elif defined(__linux__)
+		#elifdef __linux__
 			cmd = "ld.lld";
 
 			for (auto& obj : obj_files) {
@@ -56,7 +60,7 @@ namespace prismc {
 
 			cmd += " -o \"" + output_path.string() + "\" -lc -lm --dynamic-linker=/lib64/ld-linux-x86-64.so.2";
 
-		#elif defined(__APPLE__)
+		#elifdef __APPLE__
 			cmd = "ld.lld -flavor darwin";
 
 			for (auto& obj : obj_files) {
@@ -68,10 +72,11 @@ namespace prismc {
 			cmd += " -o \"" + output_path.string() + "\" -lSystem";
 		#endif
 
-		int res = std::system(cmd.c_str());
+		int res = std::system(cmd.c_str()); // NOLINT
 
-		if (res != 0)
-			return diag.log(err::ErrLinkError);
+		if (res != 0) {
+            return diag.log(err::ErrLinkError);
+        }
 
 		return err::Success;
 	}

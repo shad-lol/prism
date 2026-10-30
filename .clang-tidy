@@ -1,0 +1,8 @@
+Checks: 'bugprone-*,modernize-*,cppcoreguidelines-*,readability-*,-modernize-use-trailing-return-type,-readability-magic-numbers,-cppcoreguidelines-avoid-magic-numbers,-cppcoreguidelines-use-enum-class,-readability-convert-member-functions-to-static'
+
+WarningsAsErrors: 'bugprone-*'
+
+HeaderFilterRegex: '.*'
+
+CheckOptions:
+  cppcoreguidelines-explicit-virtual-functions.IgnoreDestructors: 'true'
