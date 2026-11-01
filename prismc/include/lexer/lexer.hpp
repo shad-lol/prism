@@ -27,54 +27,51 @@
 
 namespace prismc {
 
-	class PRISMC_API Lexer {
+class PRISMC_API Lexer {
+public:
+    std::expected<std::vector<Token>, uint16_t> tokenize(const File& file);
 
-	public:
-		std::expected<std::vector<Token>, uint16_t> tokenize(const File& file);
+private:
+    Token tokenize_identifier_or_keyword();
+    Token tokenize_operator();
+    std::expected<Token, bool> tokenize_string();
+    Token tokenize_number();
 
-	private:
-		Token tokenize_identifier_or_keyword();
-		Token tokenize_operator();
-		std::expected<Token, bool> tokenize_string();
-		Token tokenize_number();
+    std::string_view code;
+    SourceLocation location;
 
-		std::string_view code;
-		SourceLocation location;
+    [[nodiscard]] UnicodeChar peek_unicode() const;
+    [[nodiscard]] bool is_operator_char(uint32_t code_point) const;
+    [[nodiscard]] bool is_identifier_start_char(uint32_t code_point) const;
+    [[nodiscard]] bool is_identifier_continue_char(uint32_t code_point) const;
 
-		[[nodiscard]] UnicodeChar peek_unicode() const;
-		[[nodiscard]] bool is_operator_char(uint32_t cp) const;
-		[[nodiscard]] bool is_identifier_start_char(uint32_t cp) const;
-		[[nodiscard]] bool is_identifier_continue_char(uint32_t cp) const;
+    [[nodiscard]] bool can_insert_newline(const std::vector<Token>& tokens) const;
 
-		bool can_insert_newline(const std::vector<Token>& tokens) const;
+    bool skip();
 
-		bool skip();
+    void skip_whitespace();
+    void skip_comment();
+    bool skip_multiline_comment();
 
-		void skip_whitespace();
-		void skip_comment();
-		bool skip_multiline_comment();
+    [[nodiscard]] char peek() const;
+    [[nodiscard]] char next() const;
+    char advance();
 
-		char peek() const;
-		char next() const;
-		char advance();
+    [[clang::no_destroy]] inline static const std::unordered_map<std::string_view, TokenType> keywords = {
+        {"let", TokenType::KwLet},
+        {"var", TokenType::KwVar},
+        {"func", TokenType::KwFunc},
+        {"struct", TokenType::KwStruct},
+        {"entry", TokenType::KwEntry},
+        {"return", TokenType::KwReturn},
+        {"if", TokenType::KwIf},
+        {"else", TokenType::KwElse},
+        {"while", TokenType::KwWhile},
+        {"import", TokenType::KwImport},
+        {"public", TokenType::KwPublic},
+        {"private", TokenType::KwPrivate},
+        {"true", TokenType::BoolLiteral},
+        {"false", TokenType::BoolLiteral}};
+};
 
-		[[clang::no_destroy]] inline static const std::unordered_map<std::string_view, TokenType> keywords = {
-			{"let", TokenType::KwLet},
-			{"var", TokenType::KwVar},
-			{"func", TokenType::KwFunc},
-			{"struct", TokenType::KwStruct},
-			{"entry", TokenType::KwEntry},
-			{"return", TokenType::KwReturn},
-			{"if", TokenType::KwIf},
-			{"else", TokenType::KwElse},
-			{"while", TokenType::KwWhile},
-			{"import", TokenType::KwImport},
-			{"public", TokenType::KwPublic},
-			{"private", TokenType::KwPrivate},
-			{"true", TokenType::BoolLiteral},
-			{"false", TokenType::BoolLiteral}
-		};
-
-	};
-
-}
+} // namespace prismc

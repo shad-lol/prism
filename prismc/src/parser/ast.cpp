@@ -23,35 +23,21 @@
 namespace prismc {
 
 	bool AST::exists(const Signature& signature) {
-		for (auto& func : funcs)
-			if (func.signature == signature)
-				return true;
+        return std::ranges::contains(funcs, signature, &Func::signature);
+    }
 
-		return false;
-	}
+    bool AST::exists(const std::string& type_name) {
+        return std::ranges::contains(structs, type_name, &Struct::identifier);
+    }
 
-	bool AST::exists(const std::string& type_name) {
-		for (auto& struct_ : structs)
-			if (struct_.identifier == type_name)
-				return true;
+    Func& AST::find(const Signature& signature) {
+        auto exists = std::ranges::find(funcs, signature, &Func::signature);
+        return (exists != funcs.end()) ? *exists : funcs.at(0);
+    }
 
-		return false;
-	}
-
-	Func& AST::find(const Signature& signature) {
-		for (auto& func : funcs)
-			if (func.signature == signature)
-				return func;
-		return funcs[0];
-	}
-
-	uint32_t AST::find(std::string_view type_name) {
-        for (uint32_t i = 0; i < structs.size(); i++) {
-            if (structs[i].identifier == type_name) {
-                return i;
-			}
-        }
-		return UINT32_MAX;
-	}
+    uint32_t AST::find(std::string_view type_name) {
+        auto exists = std::ranges::find(structs, type_name, &Struct::identifier);
+        return (exists != structs.end()) ? static_cast<uint32_t>(std::ranges::distance(structs.begin(), exists)) : UINT32_MAX;
+    }
 
 }

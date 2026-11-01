@@ -73,8 +73,8 @@ namespace prismc {
 
 	struct PRISMC_API Token {
 
-		TokenType type;
-		uint8_t length;
+		TokenType type = TokenType::Invalid;
+		uint8_t length = 0;
 		SourceLocation location;
 
 		[[nodiscard]] bool is(TokenType type) const;

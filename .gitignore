@@ -2,4 +2,7 @@
 dist/
 CMakeLists.txt.user
 
+prism/pg/pg.exe
+prism/pg/pg.prism.obj
+
 CMakeUserPresets.json

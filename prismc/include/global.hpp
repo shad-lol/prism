@@ -19,7 +19,7 @@
 #ifdef PRISMC_EXPORTS
     #if defined(_MSC_VER) || defined(__CYGWIN__)
         #define PRISMC_API __declspec(dllexport)
-    #elif defined(__GNUC__)
+    #elifdef __GNUC__
         #define PRISMC_API __attribute__((visibility("default")))
     #else
         #define PRISMC_API
@@ -84,7 +84,7 @@ namespace prismc {
         };
     }
 
-    [[clang::no_destroy]] extern PRISMC_API Diagnostics diag;
+    [[clang::no_destroy]] extern PRISMC_API Diagnostics diag; // NOLINT
 
     inline int register_codes() {
 

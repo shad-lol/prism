@@ -1,5 +1,7 @@
 #pragma once
 
+#include "llvm/Support/FormatVariadic.h"
+
 #include <charconv>
 #include <format>
 #include <iostream>
@@ -97,38 +99,24 @@ public:
         }
 
         std::string text = replace_variables(msg->second);
-        std::string message;
-        try {
-            message = std::vformat(text, std::make_format_args(args...));
-        } catch (...) {
-            std::array<char, 9> buffer{};
-
-            auto [ptr, ec] = std::to_chars(buffer.data(), std::next(buffer.data(), buffer.size()), hex_code, 16);
-
-            std::transform(buffer.data(), ptr, buffer.data(), [](char chr) -> char {
-                return (chr >= 'a' && chr <= 'f') ? static_cast<char>(chr - 32) : chr;
-            });
-
-            return log(wrong_arguement_count, std::string_view(buffer.data(), ptr));
-        }
+        std::string message = llvm::formatv(text.c_str(), std::forward<Args>(args)...).str();
 
         message = parse_colors(message) + "\033[0m";
         uint8_t severity = hex_code >> 12;
 
         if (severity == 1) {
-            if (!silent)
+            if (!silent) {
                 std::println(std::cout, "{}", message);
+            }
             return 0x1000;
         }
 
         std::string prefix = generate_prefix(severity, hex_code);
-        std::ostream& os = (severity == 0xE || severity == 0xF) ? std::cerr : std::cout;
+        std::ostream& out = (severity == 0xE || severity == 0xF) ? std::cerr : std::cout;
 
-        if (!silent)
-            std::println(os, "{}{}", prefix, message);
-
-        if (severity == 0xF)
-            std::exit(hex_code);
+        if (!silent) {
+            std::println(out, "{}{}", prefix, message);
+        }
 
         return hex_code;
     }
@@ -146,71 +134,79 @@ private:
             if (size_t end = text.find('}', pos); end != std::string::npos) {
                 text.replace(pos, end - pos + 1, "{}");
                 pos += 2;
-            } else
+            } else {
                 break;
+            }
         }
         return text;
     }
 
+    // NOLINTNEXTLINE
     static std::string parse_colors(std::string_view text) {
         std::string result;
         result.reserve(text.size() * 2);
 
-        size_t i = 0;
-        while (i < text.size()) {
-            if (text.substr(i).starts_with("[/]")) {
+        size_t pos = 0;
+        while (pos < text.size()) {
+            if (text.substr(pos).starts_with("[/]")) {
                 result += "\033[0m";
-                i += 3;
+                pos += 3;
                 continue;
             }
 
-            if (text[i] == '[') {
-                size_t close_bracket = text.find(']', i);
+            if (text.at(pos) == '[') {
+                size_t close_bracket = text.find(']', pos);
                 if (close_bracket != std::string_view::npos) {
-                    std::string_view inside = text.substr(i + 1, close_bracket - i - 1);
+                    std::string_view inside = text.substr(pos + 1, close_bracket - pos - 1);
 
-                    int r = 0, g = 0, b = 0;
+                    int r = 0, g = 0, b = 0; // NOLINT
                     size_t sub_idx = 0;
 
                     auto read_num = [&](size_t& idx) -> int {
-                        while (idx < inside.size() && inside[idx] == ' ')
+                        while (idx < inside.size() && inside.at(idx) == ' ') {
                             idx++;
+                        }
                         int val = 0;
                         bool has_digits = false;
-                        while (idx < inside.size() && inside[idx] >= '0' && inside[idx] <= '9') {
-                            val = val * 10 + (inside[idx] - '0');
+                        while (idx < inside.size() && inside.at(idx) >= '0' && inside.at(idx) <= '9') {
+                            val = (val * 10) + (inside.at(idx) - '0');
                             idx++;
                             has_digits = true;
                         }
-                        while (idx < inside.size() && inside[idx] == ' ')
+                        while (idx < inside.size() && inside.at(idx) == ' ') {
                             idx++;
+                        }
                         return has_digits ? val : -1;
                     };
 
                     r = read_num(sub_idx);
-                    bool ok1 = (sub_idx < inside.size() && inside[sub_idx++] == ',');
+                    bool ok1 = (sub_idx < inside.size() && inside.at(sub_idx) == ',');
+                    sub_idx++;
+
                     g = read_num(sub_idx);
-                    bool ok2 = (sub_idx < inside.size() && inside[sub_idx++] == ',');
+                    bool ok2 = (sub_idx < inside.size() && inside.at(sub_idx) == ',');
+                    sub_idx++;
+
                     b = read_num(sub_idx);
 
                     if (r >= 0 && g >= 0 && b >= 0 && ok1 && ok2 && sub_idx == inside.size()) {
                         std::format_to(std::back_inserter(result), "\033[38;2;{};{};{}m", r, g, b);
-                        i = close_bracket + 1;
+                        pos = close_bracket + 1;
                         continue;
                     }
                 }
             }
 
-            result += text[i++];
+            result += text.at(pos++);
         }
         return result;
     }
 
+    // NOLINTNEXTLINE
     static std::string generate_prefix(uint8_t severity, uint16_t hex_code) {
         std::string_view name;
         std::string_view color;
 
-        // NOLINTBEGIN
         switch (severity) {
         case 0x0:
             name = "success";
@@ -245,7 +241,6 @@ private:
             color = "[128, 128, 128]";
             break;
         }
-        // NOLINTEND
 
         std::array<char, 9> buffer{};
         auto [ptr, ec] = std::to_chars(buffer.data(), std::next(buffer.data(), buffer.size()), hex_code, 16);

@@ -24,7 +24,7 @@ namespace prism {
 		verify(objc.init());
 	}
 
-	void Compiler::compile(std::vector<std::filesystem::path> file_paths) {
+	void Compiler::compile(std::vector<std::filesystem::path> files) {
 		const auto start = std::chrono::high_resolution_clock::now();
 
 		const auto data_layout = objc.data_layout();
@@ -33,12 +33,10 @@ namespace prism {
 		const auto triple = objc.triple();
 		verify(triple);
 
-		std::string entry_point;
-
 		std::vector<std::filesystem::path> obj_files;
-		obj_files.reserve(file_paths.size());
+		obj_files.reserve(files.size());
 
-		for (const auto& path : file_paths) {
+		for (const auto& path : files) {
 			prismc::File file;
 			verify(file.load(path));
 
@@ -52,7 +50,7 @@ namespace prism {
 			verify(ast);
 			
 			prismc::IRGenerator irgen;
-			auto ir = irgen.compile(*ast, *data_layout, *triple);
+			auto ir = irgen.compile(*ast, *data_layout, *triple); // NOLINT
 			verify(ir);
 
 			(*ir)->print(llvm::outs(), nullptr);
@@ -61,7 +59,7 @@ namespace prism {
 			obj_files.push_back(file.path);
 		}
 
-		verify(prismc::link(obj_files, file_paths.front()));
+		verify(prismc::link(obj_files, files.front()));
 
 		const auto end = std::chrono::high_resolution_clock::now();
 		const std::chrono::duration<double, std::milli> total_duration = end - start;
@@ -69,8 +67,8 @@ namespace prism {
 		std::cout << "\n-------------------------------\n";
 		std::cout << "Compilation time: " << total_duration.count() << " ms\n\n";
 
-		file_paths.front().replace_extension(".exe");
-		std::cout << "Program returned: " << std::system(std::filesystem::absolute(file_paths.front()).string().c_str()) << '\n';
+		files.front().replace_extension(".exe");
+		std::cout << "Program returned: " << std::system(std::filesystem::absolute(files.front()).string().c_str()) << '\n'; // NOLINT
 	}
 
 }

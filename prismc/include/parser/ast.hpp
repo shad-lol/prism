@@ -25,23 +25,23 @@
 
 namespace prismc {
 
-inline constexpr Struct Void = {"Void", {}, {}};
+inline constexpr Struct Void = { .identifier = "Void", .layout = {}, .methods = {} };
 
-inline constexpr Struct Int8 = {"Int8", {}, {}};
-inline constexpr Struct Int16 = {"Int16", {}, {}};
-inline constexpr Struct Int32 = {"Int32", {}, {}};
-inline constexpr Struct Int64 = {"Int64", {}, {}};
+inline constexpr Struct Int8 = { .identifier = "Int8", .layout = {}, .methods = {} };
+inline constexpr Struct Int16 = { .identifier = "Int16", .layout = {}, .methods = {} };
+inline constexpr Struct Int32 = { .identifier = "Int32", .layout = {}, .methods = {} };
+inline constexpr Struct Int64 = { .identifier = "Int64", .layout = {}, .methods = {} };
 
-inline constexpr Struct UInt8 = {"UInt8", {}, {}};
-inline constexpr Struct UInt16 = {"UInt16", {}, {}};
-inline constexpr Struct UInt32 = {"UInt32", {}, {}};
-inline constexpr Struct UInt64 = {"UInt64", {}, {}};
+inline constexpr Struct UInt8 = { .identifier = "UInt8", .layout = {}, .methods = {} };
+inline constexpr Struct UInt16 = { .identifier = "UInt16", .layout = {}, .methods = {} };
+inline constexpr Struct UInt32 = { .identifier = "UInt32", .layout = {}, .methods = {} };
+inline constexpr Struct UInt64 = { .identifier = "UInt64", .layout = {}, .methods = {} };
 
-inline constexpr Struct Float32 = {"Float32", {}, {}};
-inline constexpr Struct Float64 = {"Float64", {}, {}};
+inline constexpr Struct Float32 = { .identifier = "Float32", .layout = {}, .methods = {} };
+inline constexpr Struct Float64 = { .identifier = "Float64", .layout = {}, .methods = {} };
 
 struct AST {
-    const std::filesystem::path* path;
+    const std::filesystem::path* path = nullptr;
 
     std::vector<Func> funcs;
     // clang-format off

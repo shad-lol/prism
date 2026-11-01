@@ -5,6 +5,8 @@ KeepEmptyLinesAtTheStartOfBlocks: false
 WrapNamespaceBodyWithEmptyLines: Always
 MaxEmptyLinesToKeep: 1
 
+Cpp11BracedListStyle: false
+
 IndentWidth: 4
 TabWidth: 4
 UseTab: Never

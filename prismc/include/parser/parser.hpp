@@ -31,7 +31,7 @@ namespace prismc {
 	private:
 		AST ast;
 		std::vector<Token> tokens;
-		uint32_t pos;
+		uint32_t pos = 0;
 		std::string_view code;
 
 		uint16_t parse_declarations();
@@ -49,7 +49,7 @@ namespace prismc {
 		[[nodiscard]] constexpr Struct& last_struct() noexcept { return ast.structs.back(); }
 
 		std::expected<uint8_t, uint16_t> get_current_op_precedence();
-		[[nodiscard]] Token curr() const { return tokens[pos]; }
+		[[nodiscard]] Token curr() const { return tokens.at(pos); }
 
 	};
 

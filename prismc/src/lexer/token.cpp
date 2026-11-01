@@ -72,12 +72,7 @@ namespace prismc {
 	}
 
 	bool Token::is_one_of(std::initializer_list<TokenType> types) const {
-		for (auto type : types) {
-            if (this->type == type) {
-                return true;
-            }
-		}
-		return false;
+        return std::ranges::contains(types, this->type);
 	}
 
 	std::string Token::as_string(std::string_view code) const {

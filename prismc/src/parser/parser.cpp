@@ -24,7 +24,6 @@ std::expected<AST, uint16_t> Parser::parse(const std::vector<Token>& tokens, con
     this->code = code;
     ast.path = tokens[0].location.path;
 
-    pos = 0;
     uint16_t res = parse_declarations();
     if (res != err::Success) {
         return std::unexpected(res);

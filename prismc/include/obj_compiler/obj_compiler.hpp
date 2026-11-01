@@ -37,7 +37,7 @@ namespace prismc {
 		uint16_t init();
 		std::expected<std::reference_wrapper<const llvm::DataLayout>, uint16_t> data_layout() const;
 		std::expected<std::reference_wrapper<const llvm::Triple>, uint16_t> triple() const;
-		uint16_t compile(llvm::Module& ir, std::filesystem::path path);
+		uint16_t compile(llvm::Module& ir, std::filesystem::path path); // NOLINT
 
 	private:
 		std::unique_ptr<llvm::TargetMachine> target_machine;
