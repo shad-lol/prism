@@ -22,7 +22,7 @@ namespace prismc {
 std::expected<AST, uint16_t> Parser::parse(const std::vector<Token>& tokens, const std::string_view& code) {
     this->tokens = tokens;
     this->code = code;
-    ast.path = tokens[0].location.path;
+    ast.path = tokens.at(0).location.path;
 
     uint16_t res = parse_declarations();
     if (res != err::Success) {
@@ -40,17 +40,17 @@ std::expected<AST, uint16_t> Parser::parse(const std::vector<Token>& tokens, con
 
 uint16_t Parser::parse_declarations() {
     while (curr().is_not(TokenType::EoF)) {
-        auto declaration_types = {TokenType::KwEntry, TokenType::KwFunc, TokenType::KwStruct};
+        auto declaration_types = { TokenType::KwEntry, TokenType::KwFunc, TokenType::KwStruct };
 
         if (curr().is_one_of(declaration_types)) {
             if (curr().is(TokenType::KwStruct)) {
-                ast.structs.push_back(Struct());
+                ast.structs.emplace_back();
                 uint16_t res = parse_struct_declaration();
                 if (res != err::Success) {
                     return res;
                 }
             } else {
-                ast.funcs.push_back(Func());
+                ast.funcs.emplace_back();
                 uint16_t res = parse_function_declaration();
                 if (res != err::Success) {
                     return res;
@@ -69,7 +69,7 @@ uint16_t Parser::parse_function_declaration() {
     Func& func = last_func();
 
     if (curr().is(TokenType::KwEntry)) {
-        func.signature.modifiers[Entry] = true;
+        func.signature.modifiers[Entry] = true; // NOLINT
         pos++;
     }
 
@@ -139,8 +139,8 @@ uint16_t Parser::parse_function_declaration() {
     pos++;
 
     if (curr().lexeme(code) == "->") {
-        if (func.signature.modifiers[Entry]) {
-            return diag.log(err::SyntaxCustomRetTypeForEntry, curr().location.as_string(), tokens[pos + 1].lexeme(code), func.signature.identifier);
+        if (func.signature.modifiers.test(Entry)) {
+            return diag.log(err::SyntaxCustomRetTypeForEntry, curr().location.as_string(), tokens.at(pos + 1).lexeme(code), func.signature.identifier);
         }
 
         pos++;
@@ -156,7 +156,7 @@ uint16_t Parser::parse_function_declaration() {
 
         pos++;
     } else {
-        if (func.signature.modifiers[Entry]) {
+        if (func.signature.modifiers.test(Entry)) {
             func.signature.return_typeID = 3;
         } else {
             func.signature.return_typeID = 0;
@@ -246,7 +246,7 @@ uint16_t Parser::parse_bodies() {
                 return diag.log(err::SyntaxIdentifierNotGiven, curr().location.as_string(), "function");
             }
 
-            Func& func = ast.funcs[func_idx++];
+            Func& func = ast.funcs.at(func_idx++);
 
             while (curr().is_not(TokenType::OpenBrace) && curr().is_not(TokenType::EoF)) {
                 pos++;
@@ -299,7 +299,7 @@ std::expected<Statement, uint16_t> Parser::parse_statement() {
 
         if (curr().is(TokenType::NewLine)) {
             pos++;
-            return Statement{ReturnNode{Expression{}}};
+            return Statement{ ReturnNode{ Expression{} } };
         }
 
         auto res = parse_expression();
@@ -312,7 +312,7 @@ std::expected<Statement, uint16_t> Parser::parse_statement() {
         }
         pos++;
 
-        return Statement{ReturnNode{std::move(*res)}};
+        return Statement{ ReturnNode{ std::move(*res) } };
     }
 
     case TokenType::KwLet:
@@ -341,9 +341,9 @@ std::expected<Statement, uint16_t> Parser::parse_statement() {
             }
 
             variables.push_back(VarDeclNode{
-                std::move(identifier),
-                std::move(*res),
-                is_mutable});
+                .identifier = std::move(identifier),
+                .initializer = std::move(*res),
+                .is_mutable = is_mutable });
 
             if (curr().is_not(TokenType::NewLine) && curr().is_not(TokenType::Comma)) {
                 return std::unexpected(diag.log(err::SyntaxExpectedToken, curr().location.as_string(), ","));
@@ -359,7 +359,7 @@ std::expected<Statement, uint16_t> Parser::parse_statement() {
         }
         pos++;
 
-        return Statement{variables};
+        return Statement{ variables };
     }
 
     case TokenType::Identifier: {
@@ -375,7 +375,7 @@ std::expected<Statement, uint16_t> Parser::parse_statement() {
 
         if (std::holds_alternative<std::shared_ptr<CallNode>>(expr_res->value)) {
             auto call_ptr = std::get<std::shared_ptr<CallNode>>(expr_res->value);
-            return Statement{*call_ptr};
+            return Statement{ *call_ptr };
         }
 
         return std::unexpected(diag.log(err::SyntaxExpectedStatement, curr().location.as_string()));
@@ -410,11 +410,11 @@ std::expected<Expression, uint16_t> Parser::parse_expression(uint8_t precedence)
         }
 
         auto binary_node = std::make_shared<BinaryOpNode>(BinaryOpNode{
-            std::move(left),
-            op,
-            std::move(*right_res)});
+            .left = std::move(left),
+            .op = op,
+            .right = std::move(*right_res) });
 
-        left = Expression{std::move(binary_node)};
+        left = Expression{ std::move(binary_node) };
 
         res = get_current_op_precedence();
         if (!res) {
@@ -433,7 +433,7 @@ std::expected<Expression, uint16_t> Parser::parse_prefix() {
         lexeme = curr().lexeme(code);
 
         pos++;
-        return Expression{static_cast<int32_t>(std::stoi(lexeme))};
+        return Expression{ static_cast<int32_t>(std::stoi(lexeme)) };
     }
 
     case TokenType::FloatLiteral: {
@@ -441,7 +441,7 @@ std::expected<Expression, uint16_t> Parser::parse_prefix() {
         lexeme = curr().lexeme(code);
 
         pos++;
-        return Expression{std::stof(lexeme)};
+        return Expression{ std::stof(lexeme) };
     }
 
     case TokenType::StringLiteral: {
@@ -449,7 +449,7 @@ std::expected<Expression, uint16_t> Parser::parse_prefix() {
         lexeme = curr().lexeme(code);
 
         pos++;
-        return Expression{lexeme};
+        return Expression{ lexeme };
     }
 
     case TokenType::BoolLiteral: {
@@ -457,7 +457,7 @@ std::expected<Expression, uint16_t> Parser::parse_prefix() {
         lexeme = curr().lexeme(code);
 
         pos++;
-        return Expression{lexeme == "true"};
+        return Expression{ lexeme == "true" };
     }
 
     case TokenType::OpenParen: {
@@ -487,11 +487,11 @@ std::expected<Expression, uint16_t> Parser::parse_prefix() {
             }
 
             auto unary_node = std::make_shared<BinaryOpNode>(BinaryOpNode{
-                Expression{},
-                op,
-                std::move(*res)});
+                .left = Expression{},
+                .op = op,
+                .right = std::move(*res) });
 
-            return Expression{std::move(unary_node)};
+            return Expression{ std::move(unary_node) };
         }
         return std::unexpected(diag.log(err::SyntaxExpectedExpression, curr().location.as_string()));
     }
@@ -509,7 +509,7 @@ std::expected<Expression, uint16_t> Parser::parse_prefix() {
                 while (true) {
                     std::string arg_label;
 
-                    if (curr().is(TokenType::Identifier) && (pos + 1 < tokens.size() && tokens[pos + 1].is(TokenType::Colon))) {
+                    if (curr().is(TokenType::Identifier) && (pos + 1 < tokens.size() && tokens.at(pos + 1).is(TokenType::Colon))) {
                         arg_label = curr().lexeme(code);
                         pos += 2;
                     }
@@ -521,7 +521,7 @@ std::expected<Expression, uint16_t> Parser::parse_prefix() {
 
                     arguments.push_back(Argument{
                         .label = arg_label,
-                        .value = std::move(*arg_val_res)});
+                        .value = std::move(*arg_val_res) });
 
                     if (curr().is(TokenType::Comma)) {
                         pos++;
@@ -536,13 +536,15 @@ std::expected<Expression, uint16_t> Parser::parse_prefix() {
             }
             pos++;
 
-            return Expression{std::make_shared<CallNode>(CallNode{std::move(identifier), std::move(arguments)})};
+            return Expression{ std::make_shared<CallNode>(CallNode{
+                .callee = std::move(identifier),
+                .arguments = std::move(arguments) }) };
         }
 
         auto variable_node = std::make_shared<VariableNode>(VariableNode{
-            std::move(identifier)});
+            std::move(identifier) });
 
-        return Expression{std::move(variable_node)};
+        return Expression{ std::move(variable_node) };
     }
 
     default:

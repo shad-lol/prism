@@ -323,7 +323,7 @@ llvm::Value* IRGenerator::gen_intrinsic_node(const std::string_view& name, const
 
     llvm::Value* lhs = gen_expression(call.arguments[0].value);
     llvm::Value* rhs = gen_expression(call.arguments[1].value);
-    if ((!lhs || !rhs) == true) {
+    if (!lhs || !rhs) {
         return nullptr;
     }
 

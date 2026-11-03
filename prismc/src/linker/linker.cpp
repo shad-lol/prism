@@ -32,8 +32,9 @@ namespace prismc {
 			cmd = "lld-link.exe";
 
 			for (auto& obj : obj_files) {
-				if (obj.extension() != ".obj")
+				if (obj.extension() != ".obj") {
 					obj += ".obj";
+				}
 				cmd += " \"" + obj.string() + "\"";
 			}
 

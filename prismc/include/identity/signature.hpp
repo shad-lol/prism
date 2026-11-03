@@ -23,7 +23,7 @@ namespace prismc {
 
 	struct Parameter {
 		std::string label;
-		uint32_t typeID;
+		uint32_t typeID = 0;
 
 		bool operator==(const Parameter& other) const {
 			return typeID == other.typeID;
@@ -40,7 +40,7 @@ namespace prismc {
 		std::string identifier;
 		std::bitset<1> modifiers;
 		std::vector<Parameter> parameters;
-		uint32_t return_typeID;
+		uint32_t return_typeID = 0;
 
 		bool operator==(const Signature& other) const {
 			return identifier == other.identifier &&

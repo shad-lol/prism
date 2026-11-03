@@ -48,7 +48,8 @@ std::expected<std::vector<Token>, uint16_t> Lexer::tokenize(const File& file) {
         }
 
         SourceLocation token_start = location;
-        uint32_t start_pos = location.pos;
+        uint32_t start_pos = 0;
+        start_pos = location.pos;
 
         UnicodeChar uchar = peek_unicode();
         char chr = static_cast<char>(uchar.value);
@@ -122,15 +123,13 @@ std::expected<std::vector<Token>, uint16_t> Lexer::tokenize(const File& file) {
         tokens.push_back(Token{
             .type = type,
             .length = length,
-            .location = token_start
-        });
+            .location = token_start });
     }
 
     tokens.push_back(Token{
         .type = TokenType::EoF,
         .length = 0,
-        .location = location
-    });
+        .location = location });
 
     return tokens;
 }
@@ -253,7 +252,8 @@ bool Lexer::is_identifier_continue_char(uint32_t code_point) const {
 
 Token Lexer::tokenize_identifier_or_keyword() {
     SourceLocation start_loc = location;
-    uint32_t start_pos = location.pos;
+    uint32_t start_pos = 0;
+    start_pos = location.pos;
 
     advance();
 
@@ -270,43 +270,63 @@ Token Lexer::tokenize_identifier_or_keyword() {
     std::string_view text = code.substr(start_pos, location.pos - start_pos);
 
     TokenType type = TokenType::Identifier;
-    if (auto it = keywords.find(text); it != keywords.end()) {
-        type = it->second;
+
+    auto exists = keywords.find(text);
+    if (exists != keywords.end()) {
+        type = exists->second;
     }
 
-    uint8_t length = static_cast<uint8_t>(location.pos - start_pos);
-    return Token{type, length, start_loc};
+    auto length = static_cast<uint8_t>(location.pos - start_pos);
+    return Token{
+        .type = type,
+        .length = length,
+        .location = start_loc
+    };
 }
 
 // NOLINTNEXTLINE
 Token Lexer::tokenize_operator() {
     SourceLocation start_loc = location;
-    uint32_t start_pos = location.pos;
+    uint32_t start_pos = 0;
+    start_pos = location.pos;
 
     while (location.pos < code.length()) {
-        UnicodeChar uc = peek_unicode();
+        UnicodeChar uchar = peek_unicode();
 
-        if (is_operator_char(uc.value)) {
-            if (uc.value == '=' && (location.pos == start_pos)) {
-                uint32_t next_pos = location.pos + uc.bytes;
+        if (is_operator_char(uchar.value)) {
+            if (uchar.value == '=' && (location.pos == start_pos)) {
+                uint32_t next_pos = 0;
+                next_pos = location.pos + uchar.bytes;
                 if (next_pos < code.length()) {
-                    char next_char = code[next_pos];
+                    char next_char = 0;
+                    next_char = code.at(next_pos);
                     if (next_char == ' ' || next_char == '\t' || next_char == '\r' || next_char == '\n') {
-                        for (uint8_t i = 0; i < uc.bytes; i++)
+                        for (uint8_t i = 0; i < uchar.bytes; i++) {
                             advance();
-                        return Token{TokenType::Assign, 1, start_loc};
+                        }
+                        return Token{
+                            .type = TokenType::Assign,
+                            .length = 1,
+                            .location = start_loc
+                        };
                     }
                 }
             }
 
-            for (uint8_t i = 0; i < uc.bytes; i++)
+            for (uint8_t i = 0; i < uchar.bytes; i++) {
                 advance();
-        } else
+            }
+        } else {
             break;
+        }
     }
 
-    uint8_t length = static_cast<uint8_t>(location.pos - start_pos);
-    return Token{TokenType::Operator, length, start_loc};
+    auto length = static_cast<uint8_t>(location.pos - start_pos);
+    return Token{
+        .type = TokenType::Operator,
+        .length = length,
+        .location = start_loc
+    };
 }
 
 std::expected<Token, bool> Lexer::tokenize_string() {
@@ -314,14 +334,19 @@ std::expected<Token, bool> Lexer::tokenize_string() {
 
     advance();
 
-    while (peek() != '"' && peek() != '\0')
+    while (peek() != '"' && peek() != '\0') {
         advance();
+    }
 
     if (peek() == '"') {
         advance();
 
-        uint8_t length = static_cast<uint8_t>(location.pos - start_loc.pos);
-        return Token{TokenType::StringLiteral, length, start_loc};
+        auto length = static_cast<uint8_t>(location.pos - start_loc.pos);
+        return Token{
+            .type = TokenType::StringLiteral,
+            .length = length,
+            .location = start_loc
+        };
     }
 
     return std::unexpected(false);
@@ -330,21 +355,27 @@ std::expected<Token, bool> Lexer::tokenize_string() {
 Token Lexer::tokenize_number() {
     SourceLocation start_loc = location;
 
-    while (std::isdigit(static_cast<unsigned char>(peek())))
+    while (std::isdigit(static_cast<unsigned char>(peek())) != 0) {
         advance();
+    }
 
     TokenType type = TokenType::IntLiteral;
 
-    if (peek() == '.' && std::isdigit(static_cast<unsigned char>(next()))) {
+    if (peek() == '.' && std::isdigit(static_cast<unsigned char>(next())) != 0) {
         type = TokenType::FloatLiteral;
         advance();
 
-        while (std::isdigit(static_cast<unsigned char>(peek())))
+        while (std::isdigit(static_cast<unsigned char>(peek())) != 0) {
             advance();
+        }
     }
 
-    uint8_t length = static_cast<uint8_t>(location.pos - start_loc.pos);
-    return Token{type, length, start_loc};
+    auto length = static_cast<uint8_t>(location.pos - start_loc.pos);
+    return Token{
+        .type = type,
+        .length = length,
+        .location = start_loc
+    };
 }
 
 bool Lexer::can_insert_newline(const std::vector<Token>& tokens) const {
@@ -354,20 +385,21 @@ bool Lexer::can_insert_newline(const std::vector<Token>& tokens) const {
 
     Token last_type = tokens.back();
 
-    return last_type.is_one_of({TokenType::Identifier,
-                                TokenType::Operator,
-                                TokenType::IntLiteral,
-                                TokenType::FloatLiteral,
-                                TokenType::StringLiteral,
-                                TokenType::BoolLiteral,
-                                TokenType::KwReturn,
-                                TokenType::CloseBrace,
-                                TokenType::CloseParen,
-                                TokenType::CloseBracket});
+    return last_type.is_one_of({ TokenType::Identifier,
+                                 TokenType::Operator,
+                                 TokenType::IntLiteral,
+                                 TokenType::FloatLiteral,
+                                 TokenType::StringLiteral,
+                                 TokenType::BoolLiteral,
+                                 TokenType::KwReturn,
+                                 TokenType::CloseBrace,
+                                 TokenType::CloseParen,
+                                 TokenType::CloseBracket });
 }
 
 bool Lexer::skip() {
-    uint32_t last_pos = location.pos;
+    uint32_t last_pos = 0;
+    last_pos = location.pos;
 
     while (location.pos < code.length()) {
         skip_whitespace();
@@ -387,18 +419,21 @@ bool Lexer::skip() {
 
 void Lexer::skip_whitespace() {
     while (location.pos < code.length()) {
-        char c = peek();
-        if (c == ' ' || c == '\t' || c == '\r')
+        char chr = peek();
+        if (chr == ' ' || chr == '\t' || chr == '\r') {
             advance();
-        else
+        } else {
             break;
+        }
     }
 }
 
 void Lexer::skip_comment() {
-    if (peek() == '/' && next() == '/')
-        while (peek() != '\n' && peek() != '\0')
+    if (peek() == '/' && next() == '/') {
+        while (peek() != '\n' && peek() != '\0') {
             advance();
+        }
+    }
 }
 
 bool Lexer::skip_multiline_comment() {
@@ -420,30 +455,36 @@ bool Lexer::skip_multiline_comment() {
 }
 
 char Lexer::peek() const {
-    if (location.pos >= code.length())
+    if (location.pos >= code.length()) {
         return '\0';
-    return code[location.pos];
+    }
+    return code.at(location.pos);
 }
 
 char Lexer::next() const {
-    if (location.pos + 1 >= code.length())
+    if (location.pos + 1 >= code.length()) {
         return '\0';
-    return code[location.pos + 1];
+    }
+    return code.at(location.pos + 1);
 }
 
 char Lexer::advance() {
-    if (location.pos >= code.length())
+    if (location.pos >= code.length()) {
         return '\0';
+    }
 
-    char c = code[location.pos];
-    if (c == '\n') {
+    char chr = 0;
+    chr = code.at(location.pos);
+
+    location.column++;
+
+    if (chr == '\n') {
         location.line++;
         location.column = 1;
-    } else
-        location.column++;
+    }
 
     location.pos++;
-    return c;
+    return chr;
 }
 
 } // namespace prismc

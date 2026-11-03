@@ -15,7 +15,7 @@
 
 cmake_minimum_required(VERSION 3.5.0...4.3.1)
 
-project("prism" LANGUAGES CXX)
+project(prism LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -35,8 +35,6 @@ add_compile_options(
     -Wno-switch-default
     -Wno-switch-enum
 )
-
-set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
 
 add_compile_definitions(
     NOMINMAX

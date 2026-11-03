@@ -1,3 +1,9 @@
+func sum(of: Int32, and: Int32) -> Int32 {
+	let lhs = of, rhs = and
+	return @add(lhs, rhs)
+}
+
 entry func main() {
-	return @add(22, 20)
+	let a = 22, b = 20
+	return sum(of: a, and: b) 
 }
