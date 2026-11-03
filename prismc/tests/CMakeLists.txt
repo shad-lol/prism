@@ -20,17 +20,32 @@ include(FetchContent)
 FetchContent_Declare(
 	googletest
 	URL https://github.com/google/googletest/archive/refs/tags/v1.18.0.zip
+    SYSTEM
 )
 
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 
+set(OLD_CLANG_TIDY ${CMAKE_CXX_CLANG_TIDY})
+
+set(CMAKE_CXX_CLANG_TIDY "")
+set(CMAKE_C_CLANG_TIDY "")
+set(CMAKE_COMPILE_WARNING_AS_ERROR OFF)
+
 FetchContent_MakeAvailable(googletest)
+
+set(CMAKE_CXX_CLANG_TIDY ${OLD_CLANG_TIDY})
+set(CMAKE_COMPILE_WARNING_AS_ERROR ON)
 
 set(SOURCES
     file_test.cpp
 )
 
 add_executable(run_gtests ${SOURCES})
+
+target_compile_options(run_gtests PRIVATE 
+    -Wno-global-constructors
+    -Wno-unsafe-buffer-usage
+)
 
 target_include_directories(run_gtests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../dist/prism/include)
 

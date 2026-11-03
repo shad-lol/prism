@@ -49,7 +49,7 @@ namespace prismc {
 		[[nodiscard]] constexpr Struct& last_struct() noexcept { return ast.structs.back(); }
 
 		std::expected<uint8_t, uint16_t> get_current_op_precedence();
-		[[nodiscard]] Token curr() const { return tokens.at(pos); }
+		[[nodiscard]] Token curr() const { return tokens[pos]; }
 
 	};
 

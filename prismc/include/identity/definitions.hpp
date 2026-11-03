@@ -32,9 +32,9 @@ enum Publicity : uint8_t {
 };
 
 struct Field {
-    Publicity publicity;
+    Publicity publicity = Private;
     std::string identifier;
-    uint32_t typeID;
+    uint32_t typeID = 0;
 };
 
 struct Struct {

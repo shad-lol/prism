@@ -27,11 +27,11 @@ namespace prismc {
 		auto status = std::filesystem::status(path, errc);
 
 		if (errc) {
-            if (errc == std::make_error_code(std::errc::no_such_file_or_directory)) {
+            if (errc == std::errc::no_such_file_or_directory) {
                 return diag.log(err::FatalFileNotFound, path.string());
             }
 
-            if (errc == std::make_error_code(std::errc::permission_denied)) {
+            if (errc == std::errc::permission_denied) {
                 return diag.log(err::ErrAccessDenied, path.string());
 			}
 

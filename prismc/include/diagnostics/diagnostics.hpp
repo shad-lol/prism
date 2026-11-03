@@ -154,7 +154,7 @@ private:
                 continue;
             }
 
-            if (text.at(pos) == '[') {
+            if (text[pos] == '[') {
                 size_t close_bracket = text.find(']', pos);
                 if (close_bracket != std::string_view::npos) {
                     std::string_view inside = text.substr(pos + 1, close_bracket - pos - 1);
@@ -163,28 +163,28 @@ private:
                     size_t sub_idx = 0;
 
                     auto read_num = [&](size_t& idx) -> int {
-                        while (idx < inside.size() && inside.at(idx) == ' ') {
+                        while (idx < inside.size() && inside[idx] == ' ') {
                             idx++;
                         }
                         int val = 0;
                         bool has_digits = false;
-                        while (idx < inside.size() && inside.at(idx) >= '0' && inside.at(idx) <= '9') {
-                            val = (val * 10) + (inside.at(idx) - '0');
+                        while (idx < inside.size() && inside[idx] >= '0' && inside[idx] <= '9') {
+                            val = (val * 10) + (inside[idx] - '0');
                             idx++;
                             has_digits = true;
                         }
-                        while (idx < inside.size() && inside.at(idx) == ' ') {
+                        while (idx < inside.size() && inside[idx] == ' ') {
                             idx++;
                         }
                         return has_digits ? val : -1;
                     };
 
                     r = read_num(sub_idx);
-                    bool ok1 = (sub_idx < inside.size() && inside.at(sub_idx) == ',');
+                    bool ok1 = (sub_idx < inside.size() && inside[sub_idx] == ',');
                     sub_idx++;
 
                     g = read_num(sub_idx);
-                    bool ok2 = (sub_idx < inside.size() && inside.at(sub_idx) == ',');
+                    bool ok2 = (sub_idx < inside.size() && inside[sub_idx] == ',');
                     sub_idx++;
 
                     b = read_num(sub_idx);
@@ -197,7 +197,7 @@ private:
                 }
             }
 
-            result += text.at(pos++);
+            result += text[pos++];
         }
         return result;
     }

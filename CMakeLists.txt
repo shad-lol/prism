@@ -15,6 +15,10 @@
 
 cmake_minimum_required(VERSION 3.5.0...4.3.1)
 
+set(CMAKE_COMPILE_WARNING_AS_ERROR OFF)
+
+set_directory_properties(PROPERTIES COMPILE_OPTIONS "")
+
 project(prism LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)

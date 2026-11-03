@@ -32,7 +32,7 @@ namespace prismc {
 
     Func& AST::find(const Signature& signature) {
         auto exists = std::ranges::find(funcs, signature, &Func::signature);
-        return (exists != funcs.end()) ? *exists : funcs.at(0);
+        return (exists != funcs.end()) ? *exists : funcs[0];
     }
 
     uint32_t AST::find(std::string_view type_name) {

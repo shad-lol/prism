@@ -30,7 +30,9 @@
 namespace prismc {
 
 	uint16_t ObjCompiler::init() {
-		if (initialized) return err::Success;
+		if (initialized) {
+			return err::Success;
+		}
 
 		llvm::InitializeAllTargetInfos();
 		llvm::InitializeAllTargets();
@@ -42,8 +44,9 @@ namespace prismc {
 		std::string error;
 
 		const llvm::Target* target = llvm::TargetRegistry::lookupTarget(triple, error);
-		if (!target)
+		if (target == nullptr) {
 			return diag.log(err::ErrTargetMachineInitError, error);
+		}
 
 		llvm::TargetOptions options;
 
@@ -66,35 +69,41 @@ namespace prismc {
 	}
 
 	std::expected<std::reference_wrapper<const llvm::DataLayout>, uint16_t> ObjCompiler::data_layout() const {
-		if (!initialized)
-			return std::unexpected(diag.log(err::ErrNotInitialized));
+        if (!initialized) {
+            return std::unexpected(diag.log(err::ErrNotInitialized));
+        }
 
 		return std::cref(_data_layout);
 	}
 
 	std::expected<std::reference_wrapper<const llvm::Triple>, uint16_t> ObjCompiler::triple() const {
-		if (!initialized)
-			return std::unexpected(diag.log(err::ErrNotInitialized));
+        if (!initialized) {
+            return std::unexpected(diag.log(err::ErrNotInitialized));
+        }
 
 		return std::cref(target_machine->getTargetTriple());
 	}
 
 	uint16_t ObjCompiler::compile(llvm::Module& module, std::filesystem::path path) {
-		if (!initialized)
-			return diag.log(err::ErrNotInitialized);
+        if (!initialized) {
+            return diag.log(err::ErrNotInitialized);
+        }
 
-		if (path.extension() != ".obj")
-			path += ".obj";
+		if (path.extension() != ".obj") {
+            path += ".obj";
+        }
 
-		std::error_code ec;
-		llvm::raw_fd_ostream dest(path.string(), ec, llvm::sys::fs::OF_None);
+		std::error_code errc;
+		llvm::raw_fd_ostream dest(path.string(), errc, llvm::sys::fs::OF_None);
 
-		if (ec)
-			return diag.log(err::ErrOutputFileError);
+		if (errc) {
+            return diag.log(err::ErrOutputFileError);
+        }
 
 		llvm::legacy::PassManager pass;
-		if (target_machine->addPassesToEmitFile(pass, dest, nullptr, llvm::CodeGenFileType::ObjectFile))
-			return diag.log(err::ErrEmitFileUnsupported);
+        if (target_machine->addPassesToEmitFile(pass, dest, nullptr, llvm::CodeGenFileType::ObjectFile)) {
+            return diag.log(err::ErrEmitFileUnsupported);
+        }
 
 		pass.run(module);
 		dest.flush();

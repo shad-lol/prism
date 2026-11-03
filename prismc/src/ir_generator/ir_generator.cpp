@@ -22,8 +22,6 @@
 
 namespace prismc {
 
-IRGenerator::IRGenerator() : builder(context) {}
-
 std::expected<std::unique_ptr<llvm::Module>, uint16_t> IRGenerator::compile(const AST& ast,
                                                                             const llvm::DataLayout& data_layout, const llvm::Triple& triple) {
     auto module = std::make_unique<llvm::Module>(ast.path->string(), context);
@@ -32,15 +30,17 @@ std::expected<std::unique_ptr<llvm::Module>, uint16_t> IRGenerator::compile(cons
 
     gen_types(ast.structs);
 
-    for (const auto& func : ast.funcs)
+    for (const auto& func : ast.funcs) {
         gen_func_prototype(*module, func);
+    }
 
-    for (const auto& func : ast.funcs)
+    for (const auto& func : ast.funcs) {
         gen_func_body(*module, func);
+    }
 
     std::string error;
-    llvm::raw_string_ostream os(error);
-    if (llvm::verifyModule(*module, &os)) {
+    llvm::raw_string_ostream ostream(error);
+    if (llvm::verifyModule(*module, &ostream)) {
         module->print(llvm::outs(), nullptr);
         return std::unexpected(diag.log(err::ErrLLVMError, error));
     }
@@ -48,6 +48,7 @@ std::expected<std::unique_ptr<llvm::Module>, uint16_t> IRGenerator::compile(cons
     return module;
 }
 
+// NOLINTNEXTLINE
 void IRGenerator::gen_types(const std::vector<Struct>& structs) {
     types.resize(structs.size(), nullptr);
 
@@ -63,19 +64,24 @@ void IRGenerator::gen_types(const std::vector<Struct>& structs) {
         if (identifier == "Int8" || identifier == "UInt8") {
             types[id] = builder.getInt8Ty();
             continue;
-        } else if (identifier == "Int16" || identifier == "UInt16") {
+        }
+        if (identifier == "Int16" || identifier == "UInt16") {
             types[id] = builder.getInt16Ty();
             continue;
-        } else if (identifier == "Int32" || identifier == "UInt32") {
+        }
+        if (identifier == "Int32" || identifier == "UInt32") {
             types[id] = builder.getInt32Ty();
             continue;
-        } else if (identifier == "Int64" || identifier == "UInt64") {
+        }
+        if (identifier == "Int64" || identifier == "UInt64") {
             types[id] = builder.getInt64Ty();
             continue;
-        } else if (identifier == "Float32") {
+        }
+        if (identifier == "Float32") {
             types[id] = builder.getFloatTy();
             continue;
-        } else if (identifier == "Float64") {
+        }
+        if (identifier == "Float64") {
             types[id] = builder.getDoubleTy();
             continue;
         }
@@ -84,19 +90,19 @@ void IRGenerator::gen_types(const std::vector<Struct>& structs) {
     }
 
     // clang-format off
-        [[clang::no_destroy]] static const std::unordered_set<std::string_view> builtin_types = {
-            "Void",
-            "Int8", "UInt8", "Int16", "UInt16",
-            "Int32", "UInt32", "Int64", "UInt64",
-            "Float32", "Float64"
-        };
+    [[clang::no_destroy]] static const std::unordered_set<std::string_view> builtin_types = {
+        "Void",
+        "Int8", "UInt8", "Int16", "UInt16",
+        "Int32", "UInt32", "Int64", "UInt64",
+        "Float32", "Float64"
+    };
     // clang-format on
 
     for (size_t id = 0; id < structs.size(); id++) {
         const auto& struct_ = structs[id];
 
-        if (!struct_.identifier.empty() && builtin_types.find(struct_.identifier) == builtin_types.end()) {
-            llvm::StructType* struct_type = llvm::cast<llvm::StructType>(types[id]);
+        if (!struct_.identifier.empty() && !builtin_types.contains(struct_.identifier)) {
+            auto* struct_type = llvm::cast<llvm::StructType>(types[id]);
 
             std::vector<llvm::Type*> member_types;
             member_types.reserve(struct_.layout.size());
@@ -111,16 +117,18 @@ void IRGenerator::gen_types(const std::vector<Struct>& structs) {
 }
 
 void IRGenerator::gen_func_prototype(llvm::Module& module, const Func& func) {
-    llvm::Type* return_type = types[func.signature.return_typeID];
+    llvm::Type* return_type = nullptr;
+    return_type = types[func.signature.return_typeID];
 
     std::vector<llvm::Type*> param_types;
     param_types.reserve(func.signature.parameters.size());
 
-    for (const auto& param : func.signature.parameters)
+    for (const auto& param : func.signature.parameters) {
         param_types.push_back(types[param.typeID]);
+    }
 
     llvm::FunctionType* func_type = llvm::FunctionType::get(return_type, param_types, false);
-    std::string llvm_name = (func.signature.modifiers[Entry]) ? "main" : func.signature.identifier;
+    std::string llvm_name = (func.signature.modifiers.test(Entry)) ? "main" : func.signature.identifier;
 
     llvm::Function::Create(
         func_type,
@@ -130,7 +138,7 @@ void IRGenerator::gen_func_prototype(llvm::Module& module, const Func& func) {
 }
 
 void IRGenerator::gen_func_body(llvm::Module& module, const Func& func) {
-    std::string llvm_name = (func.signature.modifiers[Entry]) ? "main" : func.signature.identifier;
+    std::string llvm_name = (func.signature.modifiers.test(Entry)) ? "main" : func.signature.identifier;
 
     llvm::Function* llvm_func = module.getFunction(llvm_name);
 
@@ -148,7 +156,10 @@ void IRGenerator::gen_func_body(llvm::Module& module, const Func& func) {
         llvm::Value* alloca_inst = builder.CreateAlloca(param_type, nullptr, param_name);
         builder.CreateStore(&llvm_arg, alloca_inst);
 
-        symbol_table[param_name] = Symbol{alloca_inst, param_type};
+        symbol_table[param_name] = Symbol{
+            .address = alloca_inst,
+            .type = param_type
+        };
         idx++;
     }
 
@@ -157,8 +168,9 @@ void IRGenerator::gen_func_body(llvm::Module& module, const Func& func) {
 
 void IRGenerator::gen_body(const Body& body) {
     for (const auto& statement : body.statements) {
-        if (builder.GetInsertBlock()->getTerminator() != nullptr)
+        if (builder.GetInsertBlock()->getTerminator() != nullptr) {
             break;
+        }
         gen_statement(statement);
     }
 }
@@ -169,17 +181,19 @@ void IRGenerator::gen_statement(const Statement& statement) {
 
         llvm::Value* expr_val = gen_expression(ret.expression);
 
-        if (!expr_val || expr_val->getType()->isVoidTy())
+        if (expr_val == nullptr || expr_val->getType()->isVoidTy()) {
             builder.CreateRetVoid();
-        else
-            builder.CreateRet(expr_val);
+            return;
+        }
+        builder.CreateRet(expr_val);
     } else if (std::holds_alternative<std::vector<VarDeclNode>>(statement.statement)) {
         const auto& variables = std::get<std::vector<VarDeclNode>>(statement.statement);
 
         for (const auto& var_decl : variables) {
             llvm::Value* init_val = gen_expression(var_decl.initializer);
-            if (!init_val)
+            if (init_val == nullptr) {
                 return;
+            }
 
             llvm::Type* var_type = init_val->getType();
 
@@ -187,7 +201,10 @@ void IRGenerator::gen_statement(const Statement& statement) {
 
             builder.CreateStore(init_val, alloca_inst);
 
-            symbol_table[var_decl.identifier] = Symbol{alloca_inst, var_type};
+            symbol_table[var_decl.identifier] = Symbol{
+                .address = alloca_inst,
+                .type = var_type
+            };
         }
     } else if (std::holds_alternative<CallNode>(statement.statement)) {
         const auto& call = std::get<CallNode>(statement.statement);
@@ -195,8 +212,9 @@ void IRGenerator::gen_statement(const Statement& statement) {
     } else if (std::holds_alternative<std::shared_ptr<Body>>(statement.statement)) {
         const auto& inner_body = std::get<std::shared_ptr<Body>>(statement.statement);
 
-        if (inner_body)
+        if (inner_body) {
             gen_body(*inner_body);
+        }
     }
 }
 
@@ -239,7 +257,7 @@ llvm::Value* IRGenerator::gen_expression(const Expression& expr) {
     }
 
     if (std::holds_alternative<bool>(expr.value)) {
-        return llvm::ConstantInt::get(builder.getInt1Ty(), std::get<bool>(expr.value));
+        return llvm::ConstantInt::get(builder.getInt1Ty(), static_cast<uint64_t>(std::get<bool>(expr.value)));
     }
 
     if (std::holds_alternative<std::string>(expr.value)) {
@@ -249,12 +267,12 @@ llvm::Value* IRGenerator::gen_expression(const Expression& expr) {
     if (std::holds_alternative<std::shared_ptr<VariableNode>>(expr.value)) {
         const auto& var_node = std::get<std::shared_ptr<VariableNode>>(expr.value);
 
-        auto it = symbol_table.find(var_node->identifier);
-        if (it == symbol_table.end()) {
+        auto exists = symbol_table.find(var_node->identifier);
+        if (exists == symbol_table.end()) {
             return nullptr;
         }
 
-        const Symbol& sym = it->second;
+        const Symbol& sym = exists->second;
 
         return builder.CreateLoad(sym.type, sym.address, var_node->identifier + "_load");
     }
@@ -272,20 +290,22 @@ llvm::Value* IRGenerator::gen_expression(const Expression& expr) {
 }
 
 llvm::Value* IRGenerator::gen_call_node(const CallNode& call) {
-    llvm::Module* module = builder.GetInsertBlock()->getModule();
+    llvm::Module* module = nullptr;
+    module = builder.GetInsertBlock()->getModule();
 
     std::string target_name = call.callee;
 
-    if (!target_name.empty() && target_name[0] == '@')
+    if (!target_name.empty() && target_name[0] == '@') {
         return gen_intrinsic_node(target_name, call);
+    }
 
     llvm::Function* callee_func = module->getFunction(target_name);
 
-    if (!callee_func && target_name == "main") {
+    if (callee_func == nullptr && target_name == "main") {
         callee_func = module->getFunction("main");
     }
 
-    if (!callee_func) {
+    if (callee_func == nullptr) {
         return nullptr;
     }
 
@@ -294,8 +314,9 @@ llvm::Value* IRGenerator::gen_call_node(const CallNode& call) {
 
     for (const auto& arg : call.arguments) {
         llvm::Value* arg_val = gen_expression(arg.value);
-        if (!arg_val)
+        if (arg_val == nullptr) {
             return nullptr;
+        }
         args_val.push_back(arg_val);
     }
 
@@ -306,10 +327,10 @@ llvm::Value* IRGenerator::gen_intrinsic_node(const std::string_view& name, const
     using BinaryOp = std::function<llvm::Value*(llvm::Value*, llvm::Value*, llvm::IRBuilder<>&)>;
 
     [[clang::no_destroy]] static const std::unordered_map<std::string_view, BinaryOp> intrinsics = {
-        {"@add", [](auto* lhs, auto* rhs, auto& bldr) { return bldr.CreateAdd(lhs, rhs, "add_tmp"); }},
-        {"@sub", [](auto* lhs, auto* rhs, auto& bldr) { return bldr.CreateSub(lhs, rhs, "sub_tmp"); }},
-        {"@mul", [](auto* lhs, auto* rhs, auto& bldr) { return bldr.CreateMul(lhs, rhs, "mul_tmp"); }},
-        {"@div", [](auto* lhs, auto* rhs, auto& bldr) { return bldr.CreateSDiv(lhs, rhs, "div_tmp"); }},
+        { "@add", [](auto* lhs, auto* rhs, auto& bldr) { return bldr.CreateAdd(lhs, rhs, "add_tmp"); } },
+        { "@sub", [](auto* lhs, auto* rhs, auto& bldr) { return bldr.CreateSub(lhs, rhs, "sub_tmp"); } },
+        { "@mul", [](auto* lhs, auto* rhs, auto& bldr) { return bldr.CreateMul(lhs, rhs, "mul_tmp"); } },
+        { "@div", [](auto* lhs, auto* rhs, auto& bldr) { return bldr.CreateSDiv(lhs, rhs, "div_tmp"); } },
     };
 
     auto exists = intrinsics.find(name);
@@ -323,11 +344,11 @@ llvm::Value* IRGenerator::gen_intrinsic_node(const std::string_view& name, const
 
     llvm::Value* lhs = gen_expression(call.arguments[0].value);
     llvm::Value* rhs = gen_expression(call.arguments[1].value);
-    if (!lhs || !rhs) {
+    if (lhs == nullptr || rhs == nullptr) {
         return nullptr;
     }
 
     return exists->second(lhs, rhs, builder);
 }
 
-}
+} // namespace prismc

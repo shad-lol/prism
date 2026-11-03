@@ -32,7 +32,7 @@
     #endif
 #endif
 
-#include "diagnostics.hpp"
+#include "diagnostics/diagnostics.hpp"
 
 namespace prismc {
 

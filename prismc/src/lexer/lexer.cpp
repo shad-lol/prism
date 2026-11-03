@@ -142,7 +142,7 @@ UnicodeChar Lexer::peek_unicode() const {
         };
     }
 
-    auto byte1 = static_cast<uint8_t>(code.at(location.pos));
+    auto byte1 = static_cast<uint8_t>(code[location.pos]);
 
     if (byte1 < 0x80) {
         return {
@@ -152,7 +152,7 @@ UnicodeChar Lexer::peek_unicode() const {
     }
 
     if ((byte1 & 0xE0) == 0xC0 && location.pos + 1 < code.length()) {
-        auto byte2 = static_cast<uint8_t>(code.at(location.pos + 1));
+        auto byte2 = static_cast<uint8_t>(code[location.pos + 1]);
         auto code_point = static_cast<uint32_t>(((byte1 & 0x1F) << 6) | (byte2 & 0x3F));
         return {
             .value = code_point,
@@ -161,8 +161,8 @@ UnicodeChar Lexer::peek_unicode() const {
     }
 
     if ((byte1 & 0xF0) == 0xE0 && location.pos + 2 < code.length()) {
-        auto byte2 = static_cast<uint8_t>(code.at(location.pos + 1));
-        auto byte3 = static_cast<uint8_t>(code.at(location.pos + 2));
+        auto byte2 = static_cast<uint8_t>(code[location.pos + 1]);
+        auto byte3 = static_cast<uint8_t>(code[location.pos + 2]);
         auto code_point = static_cast<uint32_t>(((byte1 & 0x0F) << 12) | ((byte2 & 0x3F) << 6) | (byte3 & 0x3F));
         return {
             .value = code_point,
@@ -171,9 +171,9 @@ UnicodeChar Lexer::peek_unicode() const {
     }
 
     if ((byte1 & 0xF8) == 0xF0 && location.pos + 3 < code.length()) {
-        auto byte2 = static_cast<uint8_t>(code.at(location.pos + 1));
-        auto byte3 = static_cast<uint8_t>(code.at(location.pos + 2));
-        auto byte4 = static_cast<uint8_t>(code.at(location.pos + 3));
+        auto byte2 = static_cast<uint8_t>(code[location.pos + 1]);
+        auto byte3 = static_cast<uint8_t>(code[location.pos + 2]);
+        auto byte4 = static_cast<uint8_t>(code[location.pos + 3]);
         auto code_point = static_cast<uint32_t>(((byte1 & 0x07) << 18) | ((byte2 & 0x3F) << 12) | ((byte3 & 0x3F) << 6) | (byte4 & 0x3F));
         return {
             .value = code_point,
@@ -299,7 +299,7 @@ Token Lexer::tokenize_operator() {
                 next_pos = location.pos + uchar.bytes;
                 if (next_pos < code.length()) {
                     char next_char = 0;
-                    next_char = code.at(next_pos);
+                    next_char = code[next_pos];
                     if (next_char == ' ' || next_char == '\t' || next_char == '\r' || next_char == '\n') {
                         for (uint8_t i = 0; i < uchar.bytes; i++) {
                             advance();
@@ -458,14 +458,14 @@ char Lexer::peek() const {
     if (location.pos >= code.length()) {
         return '\0';
     }
-    return code.at(location.pos);
+    return code[location.pos];
 }
 
 char Lexer::next() const {
     if (location.pos + 1 >= code.length()) {
         return '\0';
     }
-    return code.at(location.pos + 1);
+    return code[location.pos + 1];
 }
 
 char Lexer::advance() {
@@ -474,7 +474,7 @@ char Lexer::advance() {
     }
 
     char chr = 0;
-    chr = code.at(location.pos);
+    chr = code[location.pos];
 
     location.column++;
 

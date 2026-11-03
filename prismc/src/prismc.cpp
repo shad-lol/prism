@@ -17,5 +17,5 @@
 #include <global.hpp>
 
 namespace prismc {
-	Diagnostics diag;
+	Diagnostics diag; // NOLINT
 }

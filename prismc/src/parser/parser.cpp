@@ -22,7 +22,7 @@ namespace prismc {
 std::expected<AST, uint16_t> Parser::parse(const std::vector<Token>& tokens, const std::string_view& code) {
     this->tokens = tokens;
     this->code = code;
-    ast.path = tokens.at(0).location.path;
+    ast.path = tokens[0].location.path;
 
     uint16_t res = parse_declarations();
     if (res != err::Success) {
@@ -140,7 +140,7 @@ uint16_t Parser::parse_function_declaration() {
 
     if (curr().lexeme(code) == "->") {
         if (func.signature.modifiers.test(Entry)) {
-            return diag.log(err::SyntaxCustomRetTypeForEntry, curr().location.as_string(), tokens.at(pos + 1).lexeme(code), func.signature.identifier);
+            return diag.log(err::SyntaxCustomRetTypeForEntry, curr().location.as_string(), tokens[pos + 1].lexeme(code), func.signature.identifier);
         }
 
         pos++;
@@ -246,7 +246,7 @@ uint16_t Parser::parse_bodies() {
                 return diag.log(err::SyntaxIdentifierNotGiven, curr().location.as_string(), "function");
             }
 
-            Func& func = ast.funcs.at(func_idx++);
+            Func& func = ast.funcs[func_idx++];
 
             while (curr().is_not(TokenType::OpenBrace) && curr().is_not(TokenType::EoF)) {
                 pos++;
@@ -509,7 +509,7 @@ std::expected<Expression, uint16_t> Parser::parse_prefix() {
                 while (true) {
                     std::string arg_label;
 
-                    if (curr().is(TokenType::Identifier) && (pos + 1 < tokens.size() && tokens.at(pos + 1).is(TokenType::Colon))) {
+                    if (curr().is(TokenType::Identifier) && (pos + 1 < tokens.size() && tokens[pos + 1].is(TokenType::Colon))) {
                         arg_label = curr().lexeme(code);
                         pos += 2;
                     }

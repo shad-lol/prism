@@ -16,21 +16,21 @@
 
 #include <file/file.hpp>
 
-#include <gtest/gtest.h>
+#include <gtest/gtest.h> // NOLINT
 
 #include <fstream>
 
-int init1 = prismc::register_codes();
-int init2 = prismc::diag.silent = true;
-
 class File_test : public ::testing::Test {
-protected:
+public:
     std::filesystem::path temp_dir;
     std::filesystem::path valid_file_path;
     std::filesystem::path missing_file_path;
     std::string sample_content;
 
     void SetUp() override {
+        prismc::register_codes();
+        prismc::diag.silent = true;
+
         temp_dir = std::filesystem::temp_directory_path() / "prismc_tests";
         std::filesystem::create_directories(temp_dir);
 
@@ -59,15 +59,9 @@ TEST_F(File_test, LoadSuccess) {
 
 TEST_F(File_test, FileNotFound) {
     prismc::File file;
+    uint16_t res = file.load(missing_file_path);
 
-    EXPECT_EXIT(
-        {
-            file.load(missing_file_path);
-        },
-        ::testing::ExitedWithCode(prismc::err::FatalFileNotFound),
-
-        ""
-    );
+    EXPECT_EQ(res, prismc::err::FatalFileNotFound);
 }
 
 TEST_F(File_test, PathIsDirectory) {

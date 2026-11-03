@@ -22,52 +22,50 @@
 
 #ifdef __INTELLISENSE__
 #undef _MSC_VER
-#define _MSC_VER 1951 
+#define _MSC_VER 1951
 #undef __clang__
 #endif
 
+#include <llvm/IR/IRBuilder.h>
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
-#include <llvm/IR/IRBuilder.h>
 
 #include <expected>
 #include <map>
 
 namespace prismc {
 
-    class PRISMC_API IRGenerator {
+class PRISMC_API IRGenerator {
+public:
+    std::expected<std::unique_ptr<llvm::Module>, uint16_t> compile(
+        const AST& ast,
+        const llvm::DataLayout& data_layout,
+        const llvm::Triple& triple
+    );
 
-    public:
-        IRGenerator();
+private:
+    llvm::LLVMContext context;
+    llvm::IRBuilder<> builder{ context };
 
-        std::expected<std::unique_ptr<llvm::Module>, uint16_t> compile(const AST& ast,
-            const llvm::DataLayout& data_layout, const llvm::Triple& triple
-        );
+    std::vector<llvm::Type*> types;
 
-    private:
-        llvm::LLVMContext context;
-        llvm::IRBuilder<> builder;
-
-        std::vector<llvm::Type*> types;
-
-        struct Symbol {
-            llvm::Value* address;
-            llvm::Type* type;
-        };
-        std::map<std::string, Symbol> symbol_table;
-
-        void gen_types(const std::vector<Struct>& structs);
-
-        void gen_func_prototype(llvm::Module& module, const Func& func);
-        void gen_func_body(llvm::Module& module, const Func& func);
-
-        void gen_body(const Body& body);
-        void gen_statement(const Statement& statement);
-        llvm::Value* gen_expression(const Expression& expression);
-
-        llvm::Value* gen_call_node(const CallNode& call);
-        llvm::Value* gen_intrinsic_node(const std::string_view& name, const CallNode& call);
-
+    struct Symbol {
+        llvm::Value* address;
+        llvm::Type* type;
     };
+    std::map<std::string, Symbol> symbol_table;
 
-}
+    void gen_types(const std::vector<Struct>& structs);
+
+    void gen_func_prototype(llvm::Module& module, const Func& func);
+    void gen_func_body(llvm::Module& module, const Func& func);
+
+    void gen_body(const Body& body);
+    void gen_statement(const Statement& statement);
+    llvm::Value* gen_expression(const Expression& expression);
+
+    llvm::Value* gen_call_node(const CallNode& call);
+    llvm::Value* gen_intrinsic_node(const std::string_view& name, const CallNode& call);
+};
+
+} // namespace prismc
