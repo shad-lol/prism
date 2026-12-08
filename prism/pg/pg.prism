@@ -1,9 +1,17 @@
+struct Vec2 {
+	public x: Int32
+	public y: Int32
+}
+
+func Vec2.plus(other: Vec2) -> Int32 {
+	return 1
+}
+
 func sum(of: Int32, and: Int32) -> Int32 {
-	let lhs = of, rhs = and
+	let lhs = self, rhs = other
 	return @add(lhs, rhs)
 }
 
 entry func main() {
-	let a = 22, b = 20
-	return sum(of: a, and: b) 
+	return 42
 }

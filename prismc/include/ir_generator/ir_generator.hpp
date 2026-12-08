@@ -58,7 +58,7 @@ private:
     void gen_types(const std::vector<Struct>& structs);
 
     void gen_func_prototype(llvm::Module& module, const Func& func);
-    void gen_func_body(llvm::Module& module, const Func& func);
+    uint16_t gen_func_body(llvm::Module& module, const Func& func);
 
     void gen_body(const Body& body);
     void gen_statement(const Statement& statement);

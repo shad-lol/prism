@@ -48,6 +48,8 @@ namespace prism {
 
 			auto ast = parser.parse(*tokens, file.code);
 			verify(ast);
+
+			ast->print();
 			
 			prismc::IRGenerator irgen;
 			auto ir = irgen.compile(*ast, *data_layout, *triple); // NOLINT

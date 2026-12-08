@@ -69,6 +69,7 @@ namespace prismc {
             SyntaxIdentifierNotGiven = 0xC309,
             SyntaxExpectedFuncKeyword = 0xC30A,
             SyntaxCustomRetTypeForEntry = 0xC30B,
+            SyntaxMainWithoutEntry = 0xC30C,
 
             ErrLLVMError = 0xE401,
 
@@ -118,6 +119,7 @@ namespace prismc {
         diag.register_code(err::SyntaxIdentifierNotGiven, "${location}: identifier not given during ${type} declaration.");
         diag.register_code(err::SyntaxExpectedFuncKeyword, "${location}: expected 'func' keyword after function modifiers.");
         diag.register_code(err::SyntaxCustomRetTypeForEntry, "${location}: cannot assign a custom return type '${type}' to entry function '${func_name}'.");
+        diag.register_code(err::SyntaxMainWithoutEntry, "non-entry global function cannot be named 'main'.");
 
         diag.register_code(err::ErrLLVMError, "LLVM error: ${error}");
 

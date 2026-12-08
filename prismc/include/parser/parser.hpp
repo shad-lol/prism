@@ -18,39 +18,42 @@
 
 #include <global.hpp>
 
-#include <parser/ast.hpp>
 #include <lexer/token.hpp>
+#include <parser/ast.hpp>
 
 namespace prismc {
 
-	class PRISMC_API Parser {
+class PRISMC_API Parser {
+public:
+    std::expected<AST, uint16_t> parse(const std::vector<Token>& tokens, const std::string_view& code);
 
-	public:
-		std::expected<AST, uint16_t> parse(const std::vector<Token>& tokens, const std::string_view& code);
+private:
+    AST ast;
+    std::vector<Token> tokens;
+    uint32_t pos = 0;
+    std::string_view code;
 
-	private:
-		AST ast;
-		std::vector<Token> tokens;
-		uint32_t pos = 0;
-		std::string_view code;
+    struct BodyTask {
+        Func* func;
+        uint32_t start_brace_pos;
+    };
+    std::vector<BodyTask> body_tasks;
 
-		uint16_t parse_declarations();
-		uint16_t parse_function_declaration();
-		uint16_t parse_struct_declaration();
+    uint16_t parse_declarations();
+    uint16_t parse_function_declaration();
+    uint16_t parse_struct_declaration();
 
-		uint16_t parse_bodies();
-		std::expected<Body, uint16_t> parse_body();
-		std::expected<Statement, uint16_t> parse_statement();
+    uint16_t parse_bodies();
+    std::expected<Body, uint16_t> parse_body();
+    std::expected<Statement, uint16_t> parse_statement();
 
-		std::expected<Expression, uint16_t> parse_expression(uint8_t precedence = 0);
-		std::expected<Expression, uint16_t> parse_prefix();
+    std::expected<Expression, uint16_t> parse_expression(uint8_t precedence = 0);
+    std::expected<Expression, uint16_t> parse_prefix();
 
-		[[nodiscard]] constexpr Func& last_func() noexcept { return ast.funcs.back(); }
-		[[nodiscard]] constexpr Struct& last_struct() noexcept { return ast.structs.back(); }
+    [[nodiscard]] constexpr Struct& last_struct() noexcept { return ast.structs.back(); }
 
-		std::expected<uint8_t, uint16_t> get_current_op_precedence();
-		[[nodiscard]] Token curr() const { return tokens[pos]; }
+    std::expected<uint8_t, uint16_t> get_current_op_precedence();
+    [[nodiscard]] Token curr() const { return tokens[pos]; }
+};
 
-	};
-
-}
+} // namespace prismc

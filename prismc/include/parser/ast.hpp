@@ -65,10 +65,12 @@ struct AST {
 	};
     // clang-format on
 
-    bool exists(const Signature& signature);
-    bool exists(const std::string& type_name);
-    Func& find(const Signature& signature);
-    uint32_t find(std::string_view type_name);
+    [[nodiscard]] bool exists(const Signature& signature);
+    [[nodiscard]] bool exists(const std::string& type_name);
+    [[nodiscard]] Func& find(const Signature& signature);
+    [[nodiscard]] uint32_t find(std::string_view type_name);
+
+	PRISMC_API void print() const;
 };
 
 } // namespace prismc

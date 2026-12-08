@@ -18,7 +18,6 @@
 
 namespace prismc {
 
-// NOLINTNEXTLINE
 std::expected<std::vector<Token>, uint16_t> Lexer::tokenize(const File& file) {
     code = file.code;
     location.path = &file.path;

@@ -30,7 +30,6 @@ namespace prismc {
 
 		SourceLocation() = default;
 
-		// NOLINTNEXTLINE
 		SourceLocation(const std::filesystem::path* path, uint32_t pos, uint16_t line, uint16_t column)
 			: path(path), pos(pos), line(line), column(column) {}
 

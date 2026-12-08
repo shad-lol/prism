@@ -19,8 +19,11 @@ set(SOURCES
     src/file/file.cpp
     src/lexer/lexer.cpp
     src/lexer/token.cpp
-    src/parser/parser.cpp
     src/parser/ast.cpp
+    src/parser/ast_print.cpp
+    src/parser/parser.cpp
+    src/parser/parser_expressions.cpp
+    src/parser/parser_statements.cpp
     src/ir_generator/ir_generator.cpp
     src/obj_compiler/obj_compiler.cpp
     src/linker/linker.cpp

@@ -22,8 +22,7 @@
 
 namespace prismc {
 
-std::expected<std::unique_ptr<llvm::Module>, uint16_t> IRGenerator::compile(const AST& ast,
-                                                                            const llvm::DataLayout& data_layout, const llvm::Triple& triple) {
+std::expected<std::unique_ptr<llvm::Module>, uint16_t> IRGenerator::compile(const AST& ast, const llvm::DataLayout& data_layout, const llvm::Triple& triple) {
     auto module = std::make_unique<llvm::Module>(ast.path->string(), context);
     module->setDataLayout(data_layout);
     module->setTargetTriple(triple);
@@ -35,7 +34,10 @@ std::expected<std::unique_ptr<llvm::Module>, uint16_t> IRGenerator::compile(cons
     }
 
     for (const auto& func : ast.funcs) {
-        gen_func_body(*module, func);
+        uint16_t res = gen_func_body(*module, func);
+        if (res != err::Success) {
+            return std::unexpected(res);
+        }
     }
 
     std::string error;
@@ -48,7 +50,6 @@ std::expected<std::unique_ptr<llvm::Module>, uint16_t> IRGenerator::compile(cons
     return module;
 }
 
-// NOLINTNEXTLINE
 void IRGenerator::gen_types(const std::vector<Struct>& structs) {
     types.resize(structs.size(), nullptr);
 
@@ -137,7 +138,11 @@ void IRGenerator::gen_func_prototype(llvm::Module& module, const Func& func) {
         &module);
 }
 
-void IRGenerator::gen_func_body(llvm::Module& module, const Func& func) {
+uint16_t IRGenerator::gen_func_body(llvm::Module& module, const Func& func) {
+    if (func.signature.identifier == "main" && !func.signature.modifiers.test(Entry)) {
+        return diag.log(err::SyntaxMainWithoutEntry);
+    }
+
     std::string llvm_name = (func.signature.modifiers.test(Entry)) ? "main" : func.signature.identifier;
 
     llvm::Function* llvm_func = module.getFunction(llvm_name);
@@ -164,6 +169,8 @@ void IRGenerator::gen_func_body(llvm::Module& module, const Func& func) {
     }
 
     gen_body(func.body);
+
+    return err::Success;
 }
 
 void IRGenerator::gen_body(const Body& body) {

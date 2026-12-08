@@ -18,24 +18,22 @@
 
 #include <parser/ast.hpp>
 
-#include <expected>
-
 namespace prismc {
 
-	bool AST::exists(const Signature& signature) {
+	[[nodiscard]] bool AST::exists(const Signature& signature) {
         return std::ranges::contains(funcs, signature, &Func::signature);
     }
 
-    bool AST::exists(const std::string& type_name) {
+    [[nodiscard]] bool AST::exists(const std::string& type_name) {
         return std::ranges::contains(structs, type_name, &Struct::identifier);
     }
 
-    Func& AST::find(const Signature& signature) {
+    [[nodiscard]] Func& AST::find(const Signature& signature) {
         auto exists = std::ranges::find(funcs, signature, &Func::signature);
         return (exists != funcs.end()) ? *exists : funcs[0];
     }
 
-    uint32_t AST::find(std::string_view type_name) {
+    [[nodiscard]] uint32_t AST::find(std::string_view type_name) {
         auto exists = std::ranges::find(structs, type_name, &Struct::identifier);
         return (exists != structs.end()) ? static_cast<uint32_t>(std::ranges::distance(structs.begin(), exists)) : UINT32_MAX;
     }
