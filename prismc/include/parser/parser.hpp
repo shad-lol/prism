@@ -33,17 +33,11 @@ private:
     uint32_t pos = 0;
     std::string_view code;
 
-    struct BodyTask {
-        Func* func;
-        uint32_t start_brace_pos;
-    };
-    std::vector<BodyTask> body_tasks;
-
     uint16_t parse_declarations();
     uint16_t parse_function_declaration();
+    std::expected<std::vector<Parameter>, uint16_t> parse_parameters();
     uint16_t parse_struct_declaration();
 
-    uint16_t parse_bodies();
     std::expected<Body, uint16_t> parse_body();
     std::expected<Statement, uint16_t> parse_statement();
 

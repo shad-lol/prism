@@ -119,10 +119,7 @@ std::string Token::as_string(std::string_view code) const {
 #endif
     }
 
-    return std::format("{}: {} '{}'",
-                       location.as_string(),
-                       prismc::as_string(type),
-                       lexeme);
+    return std::format("{}: {} '{}'", location.as_string(), prismc::as_string(type), lexeme);
 }
 
 std::string Token::lexeme(std::string_view code) const {

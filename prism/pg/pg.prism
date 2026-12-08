@@ -8,10 +8,10 @@ func Vec2.plus(other: Vec2) -> Int32 {
 }
 
 func sum(of: Int32, and: Int32) -> Int32 {
-	let lhs = self, rhs = other
+	let lhs = of, rhs = and
 	return @add(lhs, rhs)
 }
 
 entry func main() {
-	return 42
+	return sum(of: 12121, and: 11992)
 }

@@ -18,19 +18,6 @@
 
 namespace prismc {
 
-uint16_t Parser::parse_bodies() {
-    for (const auto& task : body_tasks) {
-        pos = task.start_brace_pos;
-        auto res = parse_body();
-        if (!res) {
-            return res.error();
-        }
-        task.func->body = std::move(*res);
-    }
-
-    return err::Success;
-}
-
 std::expected<Body, uint16_t> Parser::parse_body() {
     if (curr().is_not(TokenType::OpenBrace)) {
         return std::unexpected(diag.log(err::SyntaxExpectedToken, curr().location.as_string(), "{"));

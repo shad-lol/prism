@@ -28,32 +28,21 @@ std::expected<AST, uint16_t> Parser::parse(const std::vector<Token>& tokens, con
         return std::unexpected(res);
     }
 
-    pos = 0;
-    res = parse_bodies();
-    if (res != err::Success) {
-        return std::unexpected(res);
-    }
-
     return ast;
 }
 
 uint16_t Parser::parse_declarations() {
     while (curr().is_not(TokenType::EoF)) {
-        auto declaration_types = { TokenType::KwEntry, TokenType::KwFunc, TokenType::KwStruct };
-
-        if (curr().is_one_of(declaration_types)) {
-            if (curr().is(TokenType::KwStruct)) {
-                ast.structs.emplace_back();
-                uint16_t res = parse_struct_declaration();
-                if (res != err::Success) {
-                    return res;
-                }
-            } else {
-                ast.funcs.emplace_back();
-                uint16_t res = parse_function_declaration();
-                if (res != err::Success) {
-                    return res;
-                }
+        if (curr().is(TokenType::KwStruct)) {
+            ast.structs.emplace_back();
+            uint16_t res = parse_struct_declaration();
+            if (res != err::Success) {
+                return res;
+            }
+        } else if (curr().is_one_of({ TokenType::KwEntry, TokenType::KwFunc })) {
+            uint16_t res = parse_function_declaration();
+            if (res != err::Success) {
+                return res;
             }
         } else {
             pos++;
@@ -64,10 +53,10 @@ uint16_t Parser::parse_declarations() {
 }
 
 uint16_t Parser::parse_function_declaration() {
-    Func* func = &ast.funcs.back();
+    Signature signature;
 
     if (curr().is(TokenType::KwEntry)) {
-        func->signature.modifiers[Entry] = true;
+        signature.modifiers[Entry] = true;
         pos++;
     }
 
@@ -80,147 +69,138 @@ uint16_t Parser::parse_function_declaration() {
         return diag.log(err::SyntaxExpectedIdentifier, curr().location.as_string());
     }
 
-    std::string identifier = curr().lexeme(code);
+    std::string first_identifier = curr().lexeme(code);
     pos++;
 
+    bool is_method = false;
+    uint32_t type_id = UINT32_MAX;
+
     if (curr().is(TokenType::Dot)) {
+        is_method = true;
         pos++;
 
         if (curr().is_not(TokenType::Identifier)) {
             return diag.log(err::SyntaxExpectedIdentifier, curr().location.as_string());
         }
 
-        uint32_t type_id = ast.find(identifier);
+        type_id = ast.find(first_identifier);
         if (type_id == UINT32_MAX) {
-            return diag.log(err::SyntaxUndeclaredIdentifier, curr().location.as_string(), identifier);
+            return diag.log(err::SyntaxUndeclaredIdentifier, curr().location.as_string(), first_identifier);
         }
 
         std::string method_name = curr().lexeme(code);
-        Struct& type = ast.structs[type_id];
+        const Struct& owner_struct = ast.structs[type_id];
 
-        for (const auto& method : type.methods) {
+        for (const auto& method : owner_struct.methods) {
             if (method.signature.identifier == method_name) {
                 return diag.log(err::SyntaxRedifinition, curr().location.as_string(), "method", method_name);
             }
         }
 
-        type.methods.emplace_back();
+        signature.identifier = std::move(method_name);
+        pos++;
+    } else {
+        signature.identifier = std::move(first_identifier);
+        if (ast.exists(signature)) {
+            return diag.log(err::SyntaxRedifinition, curr().location.as_string(), "function", signature.identifier);
+        }
+    }
 
-        Func* method = &type.methods.back();
-        method->signature.modifiers = func->signature.modifiers;
-        method->signature.identifier = std::move(method_name);
+    auto params_res = parse_parameters();
+    if (!params_res) {
+        return params_res.error();
+    }
+    signature.parameters = std::move(*params_res);
 
-        ast.funcs.pop_back();
-        func = method;
+    if (curr().lexeme(code) == "->") {
+        if (pos + 1 >= tokens.size() || tokens[pos + 1].is(TokenType::EoF) || tokens[pos + 1].is_not(TokenType::Identifier)) {
+            return diag.log(err::SyntaxExpectedIdentifier, curr().location.as_string());
+        }
+
+        if (signature.modifiers.test(Entry)) {
+            return diag.log(err::SyntaxCustomRetTypeForEntry, curr().location.as_string(), tokens[pos + 1].lexeme(code), signature.identifier);
+        }
+
+        pos++;
+
+        if (curr().is_not(TokenType::Identifier)) {
+            return diag.log(err::SyntaxExpectedIdentifier, curr().location.as_string());
+        }
+
+        std::string ret_type_name = curr().lexeme(code);
+        signature.return_typeID = ast.find(ret_type_name);
+        if (signature.return_typeID == UINT32_MAX) {
+            return diag.log(err::SyntaxUndeclaredIdentifier, curr().location.as_string(), ret_type_name);
+        }
 
         pos++;
     } else {
-        Signature signature = func->signature;
-        signature.identifier = identifier;
-
-        if (ast.exists(signature)) {
-            return diag.log(err::SyntaxRedifinition, curr().location.as_string(), "function", identifier);
-        }
-
-        func->signature.identifier = std::move(identifier);
+        signature.return_typeID = signature.modifiers.test(Entry) ? 3 : 0;
     }
 
+    auto body_res = parse_body();
+    if (!body_res) {
+        return body_res.error();
+    }
+
+    Func func;
+    func.signature = std::move(signature);
+    func.body = std::move(*body_res);
+
+    if (is_method) {
+        ast.structs[type_id].methods.push_back(std::move(func));
+    } else {
+        ast.funcs.push_back(std::move(func));
+    }
+
+    return err::Success;
+}
+
+std::expected<std::vector<Parameter>, uint16_t> Parser::parse_parameters() {
     if (curr().is_not(TokenType::OpenParen)) {
-        return diag.log(err::SyntaxExpectedToken, curr().location.as_string(), "(");
+        return std::unexpected(diag.log(err::SyntaxExpectedToken, curr().location.as_string(), "("));
     }
     pos++;
 
     std::vector<Parameter> parameters;
     while (curr().is_not(TokenType::CloseParen)) {
-        Parameter parameter;
-
         if (curr().is_not(TokenType::Identifier)) {
-            return diag.log(err::SyntaxExpectedIdentifier, curr().location.as_string());
+            return std::unexpected(diag.log(err::SyntaxExpectedIdentifier, curr().location.as_string()));
         }
 
+        Parameter parameter;
         parameter.label = curr().lexeme(code);
         pos++;
 
         if (curr().is_not(TokenType::Colon)) {
-            return diag.log(err::SyntaxExpectedToken, curr().location.as_string(), ":");
+            return std::unexpected(diag.log(err::SyntaxExpectedToken, curr().location.as_string(), ":"));
         }
         pos++;
 
         if (curr().is_not(TokenType::Identifier)) {
-            return diag.log(err::SyntaxExpectedIdentifier, curr().location.as_string());
+            return std::unexpected(diag.log(err::SyntaxExpectedIdentifier, curr().location.as_string()));
         }
 
-        parameter.typeID = ast.find(curr().lexeme(code));
+        std::string type_name = curr().lexeme(code);
+        parameter.typeID = ast.find(type_name);
         if (parameter.typeID == UINT32_MAX) {
-            return diag.log(err::SyntaxUndeclaredIdentifier, curr().location.as_string(), curr().lexeme(code));
+            return std::unexpected(diag.log(err::SyntaxUndeclaredIdentifier, curr().location.as_string(), type_name));
         }
 
-        parameters.push_back(parameter);
+        parameters.push_back(std::move(parameter));
         pos++;
-
-        if (curr().is_not(TokenType::CloseParen) && curr().is_not(TokenType::Comma)) {
-            return diag.log(err::SyntaxExpectedToken, curr().location.as_string(), ",");
-        }
 
         if (curr().is(TokenType::CloseParen)) {
             break;
         }
+        if (curr().is_not(TokenType::Comma)) {
+            return std::unexpected(diag.log(err::SyntaxExpectedToken, curr().location.as_string(), ","));
+        }
         pos++;
     }
 
-    func->signature.parameters = parameters;
     pos++;
-
-    if (curr().lexeme(code) == "->") {
-        if (func->signature.modifiers.test(Entry)) {
-            return diag.log(err::SyntaxCustomRetTypeForEntry, curr().location.as_string(), tokens[pos + 1].lexeme(code), func->signature.identifier);
-        }
-
-        pos++;
-
-        if (curr().is_not(TokenType::Identifier)) {
-            return diag.log(err::SyntaxExpectedIdentifier, curr().location.as_string());
-        }
-
-        func->signature.return_typeID = ast.find(curr().lexeme(code));
-        if (func->signature.return_typeID == UINT32_MAX) {
-            return diag.log(err::SyntaxUndeclaredIdentifier, curr().location.as_string(), curr().lexeme(code));
-        }
-
-        pos++;
-    } else {
-        if (func->signature.modifiers.test(Entry)) {
-            func->signature.return_typeID = 3;
-        } else {
-            func->signature.return_typeID = 0;
-        }
-    }
-
-    if (curr().is_not(TokenType::OpenBrace)) {
-        return diag.log(err::SyntaxExpectedToken, curr().location.as_string(), "{");
-    }
-
-    body_tasks.push_back(BodyTask{ .func = func, .start_brace_pos = pos });
-
-    int brace_depth = 0;
-    while (curr().is_not(TokenType::EoF)) {
-        if (curr().is(TokenType::OpenBrace)) {
-            brace_depth++;
-        } else if (curr().is(TokenType::CloseBrace)) {
-            brace_depth--;
-            if (brace_depth == 0) {
-                pos++;
-                break;
-            }
-        }
-        pos++;
-    }
-
-    if (brace_depth != 0) {
-        return diag.log(err::SyntaxExpectedToken, curr().location.as_string(), "}");
-    }
-
-    return err::Success;
+    return parameters;
 }
 
 uint16_t Parser::parse_struct_declaration() {
